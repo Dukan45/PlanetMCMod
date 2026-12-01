@@ -123,15 +123,12 @@ public class ModerationScreen extends Screen {
         StringBuilder sig = new StringBuilder();
         for (JsonElement e : Outils.a(d, "signalements")) {
             JsonObject x = e.getAsJsonObject();
-            sig.append(sig.length() > 0 ? "
-" : "").append(Outils.s(x, "de")).append(" → ").append(Outils.s(x, "contre")).append(" : ").append(Outils.s(x, "motif"));
+            sig.append(sig.length() > 0 ? "\n" : "").append(Outils.s(x, "de")).append(" → ").append(Outils.s(x, "contre")).append(" : ").append(Outils.s(x, "motif"));
         }
         int nbSig = Outils.a(d, "signalements").size();
         Button sg = Button.builder(Component.literal("📣 Signalements : " + nbSig).withStyle(nbSig > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY), b -> Outils.demander("signalements_vider", null))
             .bounds(xActions(), y - 24, 194, 20).build();
-        sg.setTooltip(Tooltip.create(Component.literal(nbSig > 0 ? sig + "
-
-Clic : marquer comme traités" : "Aucun signalement")));
+        sg.setTooltip(Tooltip.create(Component.literal(nbSig > 0 ? sig + "\n\nClic : marquer comme traités" : "Aucun signalement")));
         sg.active = nbSig > 0;
         addRenderableWidget(sg);
         Button s = Button.builder(Component.literal("📋 Sanctions : " + Outils.a(d, "sanctions").size()), b -> { }).bounds(xActions(), y, 110, 20).build();
