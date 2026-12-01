@@ -1,9 +1,12 @@
 package fr.planetmc.mod;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -23,9 +27,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/** Côté serveur : synchronise les cosmétiques portés et traite les actions demandées depuis les écrans du mod. */
+/** Côté serveur : synchronise les cosmétiques, la barre d'infos, les notifications, et traite les actions des écrans. */
 public final class Serveur {
-    private static final String OBJECTIF = "pmc_aura";
     private static int compteur = 0;
 
     // commandes PlanetMC (KubeJS / datapack) qu'un écran peut lancer au nom du joueur
@@ -34,27 +37,88 @@ public final class Serveur {
     public static final List<String> RAISONS = List.of("Triche / client modifié", "Insultes / irrespect", "Grief / vol", "Spam / publicité", "Comportement", "Autre");
     private static final Pattern PSEUDO = Pattern.compile("[A-Za-z0-9_]{1,16}"), ID_KIT = Pattern.compile("[a-z0-9_]{1,20}");
 
+    // dernier état connu par joueur, pour les notifications : [clés, kits disponibles]
+    private static final Map<UUID, int[]> DERNIER = new HashMap<>();
+    private static final Map<UUID, Long> DERNIERE_EMOTE = new HashMap<>();
+
+    private static boolean aLeMod(ServerPlayer p) { return p.connection.hasChannel(Reseau.Portes.TYPE); }
+
+    static Objective objectif(Scoreboard sb, String emplacement, boolean creer) {
+        String nom = Cosmetiques.objectif(emplacement);
+        Objective o = sb.getObjective(nom);
+        if (o == null && creer) o = sb.addObjective(nom, ObjectiveCriteria.DUMMY, Component.literal(nom), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        return o;
+    }
+
+    private static int score(Scoreboard sb, Objective o, ServerPlayer p) {
+        if (o == null) return 0;
+        ReadOnlyScoreInfo i = sb.getPlayerScoreInfo(p, o);
+        return i == null ? 0 : i.value();
+    }
+
+    /** Cosmétiques portés par un joueur : { emplacement: id }. */
+    static JsonObject portes(ServerPlayer p) {
+        Scoreboard sb = p.server.getScoreboard();
+        JsonObject o = new JsonObject();
+        for (String e : Cosmetiques.EMPLACEMENTS) {
+            Cosmetiques.Cosmetique c = Cosmetiques.parScore(score(sb, objectif(sb, e, false), p));
+            if (c != null && c.emplacement().equals(e)) o.addProperty(e, c.id());
+        }
+        return o;
+    }
+
     static void tick(ServerTickEvent.Post event) {
         if (++compteur % 20 != 0) return;   // une fois par seconde
         MinecraftServer serveur = event.getServer();
-        Scoreboard sb = serveur.getScoreboard();
-        Objective o = sb.getObjective(OBJECTIF);
-        Map<UUID, Integer> scores = new HashMap<>();
+        JsonObject tous = new JsonObject();
         for (ServerPlayer p : serveur.getPlayerList().getPlayers()) {
-            int v = 0;
-            if (o != null) {
-                ReadOnlyScoreInfo info = sb.getPlayerScoreInfo(p, o);
-                if (info != null) v = info.value();
-            }
-            if (v != 0) scores.put(p.getUUID(), v);
+            JsonObject o = portes(p);
+            if (o.size() > 0) tous.add(p.getUUID().toString(), o);
         }
-        Reseau.Portes paquet = new Reseau.Portes(scores);
+        Reseau.Portes paquet = new Reseau.Portes(tous.toString());
+        boolean cinq = compteur % 100 == 0;
         for (ServerPlayer p : serveur.getPlayerList().getPlayers()) {
             // tag lu par le datapack du panneau : ce joueur a le mod (ses ailes sont dessinées en 3D, pas en particules)
-            if (!p.connection.hasChannel(Reseau.Portes.TYPE)) { p.removeTag("pmc_mod"); continue; }
+            if (!aLeMod(p)) { p.removeTag("pmc_mod"); continue; }
             p.addTag("pmc_mod");
             PacketDistributor.sendToPlayer(p, paquet);
+            if (cinq) infosEtNotifs(p);
         }
+        if (cinq) DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
+    }
+
+    /** Barre d'infos + notifications (nouvelle clé, kit disponible). */
+    private static void infosEtNotifs(ServerPlayer p) {
+        JsonObject d = Donnees.pmc(p.server), g = Donnees.grade(p, d), infos = new JsonObject();
+        int cles = 0;
+        JsonObject boxes = d.has("boxes") ? d.getAsJsonObject("boxes") : new JsonObject();
+        for (String t : boxes.keySet()) cles += Donnees.cles(p, t);
+        int kits = 0;
+        if (d.has("kits")) for (JsonElement e : d.getAsJsonArray("kits")) {
+            JsonObject k = e.getAsJsonObject();
+            if (Donnees.acces(p, k, d) && Donnees.reste(p, k) == 0) kits++;
+        }
+        infos.addProperty("grade", g.has("nom") ? g.get("nom").getAsString() : "Joueur");
+        infos.addProperty("couleurGrade", g.has("couleur") ? g.get("couleur").getAsString() : "gray");
+        infos.addProperty("cles", cles);
+        infos.addProperty("kits", kits);
+        Scoreboard sb = p.server.getScoreboard();
+        Objective argent = sb.getObjective("pmc_argent");
+        if (argent != null && sb.getPlayerScoreInfo(p, argent) != null) {
+            infos.addProperty("argent", score(sb, argent, p));
+            JsonObject eco = d.has("eco") && d.get("eco").isJsonObject() ? d.getAsJsonObject("eco") : new JsonObject();
+            infos.addProperty("symbole", eco.has("symbole") ? eco.get("symbole").getAsString() : "$");
+        }
+        PacketDistributor.sendToPlayer(p, new Reseau.Infos(infos.toString()));
+
+        int[] avant = DERNIER.put(p.getUUID(), new int[] { cles, kits });
+        if (avant == null) return;   // première fois : pas de notification
+        if (cles > avant[0]) notif(p, "🔑 +" + (cles - avant[0]) + " clé" + (cles - avant[0] > 1 ? "s" : ""), "Ouvre-la avec le menu (touche K)", "minecraft:tripwire_hook");
+        if (kits > avant[1]) notif(p, "🎒 Kit disponible !", "Prends-le dans /kits", "minecraft:chest");
+    }
+
+    public static void notif(ServerPlayer p, String titre, String texte, String icone) {
+        if (aLeMod(p)) PacketDistributor.sendToPlayer(p, new Reseau.Notif(titre, texte, icone));
     }
 
     static boolean estStaff(ServerPlayer p) { return p.hasPermissions(2) || p.getTags().contains("pmc_staff"); }
@@ -81,8 +145,66 @@ public final class Serveur {
             if (COMMANDES.contains(c)) commande(p, c);
             return;
         }
+        if (action.startsWith("emote:")) { emote(p, action.substring(6)); return; }
+        if (action.equals("serveurs")) { ecran(p, "serveurs", serveursJson(p.server)); return; }
+        if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
         if (action.equals("moderation") || action.equals("prisonici") || action.startsWith("mod:")) { moderation(p, action); return; }
         cosmetiques(p, action);
+    }
+
+    // ---- émotes : texte au-dessus de la tête (joueurs avec le mod) + particules (tout le monde)
+    private static void emote(ServerPlayer p, String id) {
+        if (Cosmetiques.texteEmote(id) == null) return;
+        long now = System.currentTimeMillis();
+        Long avant = DERNIERE_EMOTE.get(p.getUUID());
+        if (avant != null && now - avant < 3000) return;
+        DERNIERE_EMOTE.put(p.getUUID(), now);
+        Reseau.Emote paquet = new Reseau.Emote(p.getUUID(), id);
+        for (ServerPlayer o : p.serverLevel().players()) if (aLeMod(o) && o.distanceToSqr(p) < 64 * 64) PacketDistributor.sendToPlayer(o, paquet);
+        ParticleOptions part = switch (id) {
+            case "coeur" -> ParticleTypes.HEART;
+            case "gg", "bravo" -> ParticleTypes.TOTEM_OF_UNDYING;
+            case "rire" -> ParticleTypes.NOTE;
+            case "wow" -> ParticleTypes.CRIT;
+            case "dodo" -> ParticleTypes.CLOUD;
+            case "triste" -> ParticleTypes.FALLING_WATER;
+            case "question" -> ParticleTypes.ENCHANT;
+            default -> ParticleTypes.HAPPY_VILLAGER;
+        };
+        p.serverLevel().sendParticles(part, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 8, 0.35, 0.25, 0.35, 0.02);
+    }
+
+    // ---- sélecteur de serveurs : liste écrite par le panneau dans le stockage planetmc:reseau
+    private static JsonObject reseau(MinecraftServer s) {
+        try {
+            CompoundTag t = s.getCommandStorage().get(ResourceLocation.fromNamespaceAndPath("planetmc", "reseau"));
+            String json = t.getString("json");
+            if (!json.isEmpty()) return JsonParser.parseString(json).getAsJsonObject();
+        } catch (Exception e) { PlanetMC.LOGGER.warn("Liste des serveurs illisible : {}", e.toString()); }
+        return new JsonObject();
+    }
+
+    private static String serveursJson(MinecraftServer s) {
+        JsonObject r = reseau(s);
+        r.addProperty("actuel", s.getPort());
+        return r.toString();
+    }
+
+    private static void aller(ServerPlayer p, String portTexte) {
+        if (!portTexte.matches("\\d{2,5}")) return;
+        int port = Integer.parseInt(portTexte);
+        JsonObject r = reseau(p.server);
+        String hote = r.has("hote") ? r.get("hote").getAsString() : "";
+        if (port == p.server.getPort() || hote.isEmpty() || !hote.matches("[A-Za-z0-9.\\-]{1,253}")) return;
+        for (JsonElement e : r.has("serveurs") ? r.getAsJsonArray("serveurs") : new JsonArray()) {
+            JsonObject sv = e.getAsJsonObject();
+            if (sv.get("port").getAsInt() != port) continue;
+            if (!sv.get("enLigne").getAsBoolean() || !sv.get("transfert").getAsBoolean()) return;
+            p.sendSystemMessage(Component.literal("➜ Direction " + sv.get("nom").getAsString() + "…").withStyle(ChatFormatting.AQUA));
+            p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),
+                "transfer " + hote + " " + port + " " + p.getGameProfile().getName());
+            return;
+        }
     }
 
     // ---- modération : les actions passent par /moderation (script KubeJS), qui garde l'état des sanctions
@@ -145,34 +267,34 @@ public final class Serveur {
         return out.toString();
     }
 
-    // ---- cosmétiques
+    // ---- cosmétiques : « ouvrir », « equiper:<id> », « retirer:<emplacement> »
     private static void cosmetiques(ServerPlayer p, String action) {
         Scoreboard sb = p.server.getScoreboard();
-        Objective o = sb.getObjective(OBJECTIF);
-        if (o == null) {
-            p.sendSystemMessage(Component.literal("Les cosmétiques ne sont pas encore installés sur ce serveur.").withStyle(ChatFormatting.RED));
-            return;
-        }
-        if (action.equals("retirer")) {
+        if (action.startsWith("retirer:")) {
+            String e = action.substring(8);
+            if (!Cosmetiques.EMPLACEMENTS.contains(e)) return;
+            Objective o = objectif(sb, e, true);
             sb.getOrCreatePlayerScore(p, o).set(0);
-            p.sendSystemMessage(Component.literal("Aura retirée.").withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage(Component.literal(Cosmetiques.nomEmplacement(e) + " : retiré.").withStyle(ChatFormatting.GRAY));
         } else if (action.startsWith("equiper:")) {
             Cosmetiques.Cosmetique c = Cosmetiques.parId(action.substring(8));
             if (c == null) return;
             if (!p.getTags().contains("pmc_a_" + c.id())) {
-                p.sendSystemMessage(Component.literal("Tu n'as pas encore cette aura : gagne-la dans une box cosmétique !").withStyle(ChatFormatting.RED));
+                p.sendSystemMessage(Component.literal("Tu n'as pas encore ce cosmétique : gagne-le dans une box !").withStyle(ChatFormatting.RED));
                 return;
             }
-            sb.getOrCreatePlayerScore(p, o).set(c.score());
-            p.sendSystemMessage(Component.literal("✨ " + c.nom() + " équipée !").withStyle(ChatFormatting.AQUA));
+            sb.getOrCreatePlayerScore(p, objectif(sb, c.emplacement(), true)).set(c.score());
+            p.sendSystemMessage(Component.literal("✨ " + c.nom() + " équipé !").withStyle(ChatFormatting.AQUA));
         } else if (!action.equals("ouvrir")) {
             return;
         }
         // (ré)ouvre le menu avec l'état à jour
-        ReadOnlyScoreInfo info = sb.getPlayerScoreInfo(p, o);
-        List<String> debloques = new ArrayList<>();
+        JsonObject o = new JsonObject();
+        o.add("portes", portes(p));
+        JsonArray debloques = new JsonArray();
         for (Cosmetiques.Cosmetique c : Cosmetiques.LISTE) if (p.getTags().contains("pmc_a_" + c.id())) debloques.add(c.id());
-        PacketDistributor.sendToPlayer(p, new Reseau.Menu(info == null ? 0 : info.value(), debloques));
+        o.add("debloques", debloques);
+        ecran(p, "cosmetiques", o.toString());
     }
 
     private Serveur() {}

@@ -19,7 +19,7 @@ public class MenuScreen extends Screen {
         this.d = donnees;
     }
 
-    private static final int L = 150, H = 22, E = 4;
+    private static final int L = 150, H = 20, E = 3;
 
     private int x0() { return width / 2 - L - E / 2 + 50; }
 
@@ -51,10 +51,14 @@ public class MenuScreen extends Screen {
         bouton(1, 3, "📜 Règlement", ChatFormatting.WHITE, "Le résumé des règles", b -> cmd("regles"));
         bouton(0, 4, "💬 Discord", ChatFormatting.LIGHT_PURPLE, "Rejoindre la communauté", b -> cmd("discord"));
         bouton(1, 4, "🌐 Le site", ChatFormatting.AQUA, "planetmc.fr", b -> cmd("site"));
-        bouton(0, 5, "👥 Staff en ligne", ChatFormatting.YELLOW, "Qui peut t'aider maintenant", b -> cmd("staff"));
-        bouton(1, 5, "🏠 Lobby", ChatFormatting.WHITE, "Retour au lobby", b -> cmd("lobby"));
-        if (Outils.b(d, "staff")) bouton(0, 6, "🛡 Modération", ChatFormatting.RED, "Joueurs en ligne et sanctions", b -> Outils.demander("moderation", "moderation"));
-        bouton(1, 6, "Fermer", ChatFormatting.GRAY, null, b -> onClose());
+        bouton(0, 5, "🌐 Serveurs", ChatFormatting.AQUA, "Changer de serveur PlanetMC", b -> Outils.demander("serveurs", null));
+        bouton(1, 5, "😀 Émotes", ChatFormatting.LIGHT_PURPLE, "Saluer, dire GG… (touche Y)", b -> minecraft.setScreen(new EmotesScreen()));
+        bouton(0, 6, "👥 Staff en ligne", ChatFormatting.YELLOW, "Qui peut t'aider maintenant", b -> cmd("staff"));
+        bouton(1, 6, "🏠 Lobby", ChatFormatting.WHITE, "Retour au lobby", b -> cmd("lobby"));
+        bouton(0, 7, "Barre d'infos : " + (ClientEtat.barre() ? "oui" : "non"), ChatFormatting.GRAY, "Grade, argent, clés et kits en haut à gauche",
+            b -> { ClientEtat.barre(!ClientEtat.barre()); rebuildWidgets(); });
+        if (Outils.b(d, "staff")) bouton(1, 7, "🛡 Modération", ChatFormatting.RED, "Joueurs en ligne et sanctions", b -> Outils.demander("moderation", "moderation"));
+        bouton(Outils.b(d, "staff") ? 0 : 1, Outils.b(d, "staff") ? 8 : 7, "Fermer", ChatFormatting.GRAY, null, b -> onClose());
     }
 
     @Override

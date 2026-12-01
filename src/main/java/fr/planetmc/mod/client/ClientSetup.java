@@ -19,6 +19,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraft.commands.Commands;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -28,17 +30,24 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientSetup {
     public static final KeyMapping TOUCHE_MENU = new KeyMapping("key.planetmc.cosmetiques",
         InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.planetmc");
+    public static final KeyMapping TOUCHE_EMOTES = new KeyMapping("key.planetmc.emotes",
+        InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, "key.categories.planetmc");
 
     @EventBusSubscriber(modid = PlanetMC.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Mod {
         @SubscribeEvent
-        public static void touches(RegisterKeyMappingsEvent event) { event.register(TOUCHE_MENU); }
+        public static void touches(RegisterKeyMappingsEvent event) { event.register(TOUCHE_MENU); event.register(TOUCHE_EMOTES); }
+
+        @SubscribeEvent
+        public static void barre(RegisterGuiLayersEvent event) {
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(PlanetMC.MODID, "barre"), Barre::dessiner);
+        }
 
         @SubscribeEvent
         public static void couches(EntityRenderersEvent.AddLayers event) {
             for (PlayerSkin.Model modele : event.getSkins()) {
                 EntityRenderer<? extends Player> r = event.getSkin(modele);
-                if (r instanceof PlayerRenderer pr) pr.addLayer(new CosmetiquesLayer(pr));
+                if (r instanceof PlayerRenderer pr) { pr.addLayer(new CapeLayer(pr)); pr.addLayer(new CosmetiquesLayer(pr)); }
             }
         }
     }
@@ -53,6 +62,10 @@ public final class ClientSetup {
                 if (co == null || mc.player == null || mc.screen != null) return;
                 if (co.hasChannel(Reseau.Demande.TYPE)) PacketDistributor.sendToServer(new Reseau.Demande("menu"));
                 else mc.player.displayClientMessage(Component.literal("Ce serveur n'a pas encore le mod PlanetMC : utilise /menu.").withStyle(ChatFormatting.GRAY), true);
+            }
+            while (TOUCHE_EMOTES.consumeClick()) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player != null && mc.screen == null) mc.setScreen(new EmotesScreen());
             }
         }
 
