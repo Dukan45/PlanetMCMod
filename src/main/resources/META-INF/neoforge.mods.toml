@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Tous droits réservés"
+
+[[mods]]
+modId = "planetmc"
+version = "${version}"
+displayName = "PlanetMC"
+authors = "PlanetMC"
+description = '''
+Cosmétiques 3D (ailes, halo) et menus du réseau PlanetMC.
+Facultatif : les joueurs sans le mod peuvent toujours se connecter aux serveurs.
+'''
+
+[[dependencies.planetmc]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.planetmc]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
