@@ -4,10 +4,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Mod(PlanetMC.MODID)
 public class PlanetMC {
     public static final String MODID = "planetmc";
+    public static final Logger LOGGER = LoggerFactory.getLogger("PlanetMC");
 
     public PlanetMC(IEventBus modBus, ModContainer container) {
         modBus.addListener(Reseau::enregistrer);

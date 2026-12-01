@@ -18,7 +18,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraft.commands.Commands;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -48,9 +50,22 @@ public final class ClientSetup {
             while (TOUCHE_MENU.consumeClick()) {
                 Minecraft mc = Minecraft.getInstance();
                 ClientPacketListener co = mc.getConnection();
-                if (co == null || mc.player == null) return;
-                if (co.hasChannel(Reseau.Demande.TYPE)) PacketDistributor.sendToServer(new Reseau.Demande("ouvrir"));
-                else mc.player.displayClientMessage(Component.literal("Ce serveur n'a pas encore le mod PlanetMC : utilise /cosmetiques.").withStyle(ChatFormatting.GRAY), true);
+                if (co == null || mc.player == null || mc.screen != null) return;
+                if (co.hasChannel(Reseau.Demande.TYPE)) PacketDistributor.sendToServer(new Reseau.Demande("menu"));
+                else mc.player.displayClientMessage(Component.literal("Ce serveur n'a pas encore le mod PlanetMC : utilise /menu.").withStyle(ChatFormatting.GRAY), true);
+            }
+        }
+
+        /** /menu, /kits, /cosmetiques et /moderation ouvrent les écrans du mod (sinon : commande normale du serveur). */
+        @SubscribeEvent
+        public static void commandes(RegisterClientCommandsEvent event) {
+            String[][] c = { { "menu", "menu" }, { "kits", "kits" }, { "cosmetiques", "ouvrir" }, { "moderation", "moderation" } };
+            for (String[] x : c) {
+                event.getDispatcher().register(Commands.literal(x[0]).executes(ctx -> {
+                    // laisse le temps au chat de se fermer avant d'ouvrir l'écran
+                    Minecraft.getInstance().tell(() -> Outils.demander(x[1], x[0]));
+                    return 1;
+                }));
             }
         }
 

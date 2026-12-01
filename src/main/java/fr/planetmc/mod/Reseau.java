@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,11 +47,19 @@ public final class Reseau {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → serveur : « ouvrir », « equiper:<id> » ou « retirer ». */
+    /** Serveur → client : ouvre un écran (« menu », « kits », « moderation ») avec ses données en JSON. */
+    public record Ecran(String nom, String json) implements CustomPacketPayload {
+        public static final Type<Ecran> TYPE = new Type<>(id("ecran"));
+        public static final StreamCodec<ByteBuf, Ecran> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(32), Ecran::nom, ByteBufCodecs.STRING_UTF8, Ecran::json, Ecran::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → serveur : action demandée depuis un écran (voir Serveur.demande). */
     public record Demande(String action) implements CustomPacketPayload {
         public static final Type<Demande> TYPE = new Type<>(id("demande"));
         public static final StreamCodec<ByteBuf, Demande> CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(64), Demande::action, Demande::new);
+            ByteBufCodecs.stringUtf8(256), Demande::action, Demande::new);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -61,12 +68,11 @@ public final class Reseau {
         // le code client n'est chargé que côté client (lambda : la classe n'est lue qu'à l'exécution)
         r.playToClient(Portes.TYPE, Portes.CODEC, (p, ctx) -> ctx.enqueueWork(() -> fr.planetmc.mod.client.ClientEtat.recevoir(p)));
         r.playToClient(Menu.TYPE, Menu.CODEC, (p, ctx) -> ctx.enqueueWork(() -> fr.planetmc.mod.client.ClientEtat.ouvrirMenu(p)));
+        r.playToClient(Ecran.TYPE, Ecran.CODEC, (p, ctx) -> ctx.enqueueWork(() -> fr.planetmc.mod.client.ClientEtat.ouvrirEcran(p)));
         r.playToServer(Demande.TYPE, Demande.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Serveur.demande(sp, p.action());
         }));
     }
-
-    static List<String> copie(List<String> l) { return new ArrayList<>(l); }
 
     private Reseau() {}
 }

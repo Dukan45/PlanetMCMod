@@ -50,6 +50,8 @@ public class CosmetiquesScreen extends Screen {
             .bounds(x0, yBas, L, 20).build();
         retirer.active = porte != 0;
         addRenderableWidget(retirer);
+        addRenderableWidget(Button.builder(Component.literal("◀ Menu"), btn -> Outils.demander("menu", "menu"))
+            .bounds(x0 + (L + ESPACE), yBas, L, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Fermer"), btn -> onClose())
             .bounds(x0 + 2 * (L + ESPACE), yBas, L, 20).build());
     }
