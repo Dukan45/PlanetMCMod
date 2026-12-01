@@ -15,5 +15,9 @@ public class PlanetMC {
     public PlanetMC(IEventBus modBus, ModContainer container) {
         modBus.addListener(Reseau::enregistrer);
         NeoForge.EVENT_BUS.addListener(Serveur::tick);
+        NeoForge.EVENT_BUS.addListener(Quetes::bloc);
+        NeoForge.EVENT_BUS.addListener(Quetes::mort);
+        NeoForge.EVENT_BUS.addListener(Quetes::peche);
+        NeoForge.EVENT_BUS.addListener(Quetes::fabrication);
     }
 }

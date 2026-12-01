@@ -84,7 +84,13 @@ public final class Serveur {
             PacketDistributor.sendToPlayer(p, paquet);
             if (cinq) infosEtNotifs(p);
         }
-        if (cinq) DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
+        // quêtes du jour (tous les joueurs, avec ou sans le mod)
+        for (ServerPlayer p : serveur.getPlayerList().getPlayers())
+            Quetes.seconde(p, compteur, compteur % 400 == 0 ? Donnees.profil(serveur, p.getGameProfile().getName()) : null);
+        if (cinq) {
+            DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
+            for (UUID u : new ArrayList<>(DERNIERE_EMOTE.keySet())) if (serveur.getPlayerList().getPlayer(u) == null) { DERNIERE_EMOTE.remove(u); Quetes.oublier(u); }
+        }
     }
 
     /** Barre d'infos + notifications (nouvelle clé, kit disponible). */
@@ -147,6 +153,16 @@ public final class Serveur {
         }
         if (action.startsWith("emote:")) { emote(p, action.substring(6)); return; }
         if (action.equals("serveurs")) { ecran(p, "serveurs", serveursJson(p.server)); return; }
+        if (action.equals("profil")) { ecran(p, "profil", profilJson(p)); return; }
+        if (action.equals("quetes")) { ecran(p, "quetes", Quetes.json(p)); return; }
+        if (action.startsWith("quete:") && action.substring(6).matches("[0-2]")) { Quetes.recuperer(p, Integer.parseInt(action.substring(6))); ecran(p, "quetes", Quetes.json(p)); return; }
+        if (action.equals("signaler")) { ecran(p, "signaler", signalerJson(p)); return; }
+        if (action.startsWith("signaler:")) {
+            String[] a = action.substring(9).split(":", 2);
+            if (a.length == 2 && PSEUDO.matcher(a[0]).matches()) commande(p, "signaler " + a[0] + " " + (RAISONS.contains(a[1]) ? a[1] : "Autre"));
+            return;
+        }
+        if (action.equals("signalements_vider")) { if (estStaff(p)) { commande(p, "moderation signalements vider"); ecran(p, "moderation", moderationJson(p)); } return; }
         if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
         if (action.equals("moderation") || action.equals("prisonici") || action.startsWith("mod:")) { moderation(p, action); return; }
         cosmetiques(p, action);
@@ -172,6 +188,31 @@ public final class Serveur {
             default -> ParticleTypes.HAPPY_VILLAGER;
         };
         p.serverLevel().sendParticles(part, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 8, 0.35, 0.25, 0.35, 0.02);
+    }
+
+    // ---- profil : statistiques écrites par le panneau + infos du serveur
+    private static String profilJson(ServerPlayer p) {
+        JsonObject o = Donnees.profil(p.server, p.getGameProfile().getName());
+        if (o == null) o = new JsonObject();
+        JsonObject g = Donnees.grade(p, Donnees.pmc(p.server));
+        o.addProperty("pseudo", p.getGameProfile().getName());
+        o.addProperty("grade", g.has("nom") ? g.get("nom").getAsString() : "Joueur");
+        o.addProperty("couleurGrade", g.has("couleur") ? g.get("couleur").getAsString() : "gray");
+        int n = 0;
+        for (Cosmetiques.Cosmetique c : Cosmetiques.LISTE) if (p.getTags().contains("pmc_a_" + c.id())) n++;
+        o.addProperty("cosmetiques", n);
+        o.addProperty("cosmetiquesTotal", Cosmetiques.LISTE.size());
+        return o.toString();
+    }
+
+    private static String signalerJson(ServerPlayer p) {
+        JsonObject o = new JsonObject();
+        JsonArray j = new JsonArray(), r = new JsonArray();
+        for (ServerPlayer c : p.server.getPlayerList().getPlayers()) if (c != p) j.add(c.getGameProfile().getName());
+        RAISONS.forEach(r::add);
+        o.add("joueurs", j);
+        o.add("raisons", r);
+        return o.toString();
     }
 
     // ---- sélecteur de serveurs : liste écrite par le panneau dans le stockage planetmc:reseau
@@ -261,6 +302,14 @@ public final class Serveur {
         for (String n : prisons.keySet()) sanctions.add("⛓ " + n + " : prison encore " + Donnees.duree(Math.max(0, prisons.get(n).getAsLong() - now)));
         for (String n : muets.keySet()) sanctions.add("🔇 " + n + " : muet encore " + Donnees.duree(Math.max(0, muets.get(n).getAsLong() - now)));
         out.add("sanctions", sanctions);
+        // historique des sanctions (joueurs en ligne) et signalements
+        JsonObject hist = etat.has("historique") ? etat.getAsJsonObject("historique") : new JsonObject(), histOut = new JsonObject();
+        for (ServerPlayer c : liste) {
+            String nl = c.getGameProfile().getName().toLowerCase();
+            if (hist.has(nl)) histOut.add(c.getGameProfile().getName(), hist.get(nl));
+        }
+        out.add("historique", histOut);
+        out.add("signalements", etat.has("signalements") ? etat.getAsJsonArray("signalements") : new JsonArray());
         JsonArray raisons = new JsonArray();
         RAISONS.forEach(raisons::add);
         out.add("raisons", raisons);

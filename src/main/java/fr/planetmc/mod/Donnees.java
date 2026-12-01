@@ -151,6 +151,22 @@ public final class Donnees {
         return out.toString();
     }
 
+    /** Objets « clé de box » à donner (commande give), par type de box. */
+    static JsonObject clesGive(MinecraftServer s) { return obj(pmc(s), "clesGive"); }
+
+    /** Profil d'un joueur écrit par le panneau (votes, série, temps de jeu) : stockage planetmc:profils. */
+    static JsonObject profil(MinecraftServer s, String pseudo) {
+        try {
+            String json = s.getCommandStorage().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("planetmc", "profils")).getString("json");
+            if (!json.isEmpty()) {
+                JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+                String k = pseudo.toLowerCase();
+                if (o.has(k)) return o.getAsJsonObject(k);
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     /** JSON envoyé au client pour le menu principal. */
     static String menuJson(ServerPlayer p) {
         JsonObject d = pmc(p.server), out = new JsonObject(), g = grade(p, d);

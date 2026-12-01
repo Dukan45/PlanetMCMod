@@ -72,7 +72,7 @@ public final class ClientSetup {
         /** /menu, /kits, /cosmetiques et /moderation ouvrent les écrans du mod (sinon : commande normale du serveur). */
         @SubscribeEvent
         public static void commandes(RegisterClientCommandsEvent event) {
-            String[][] c = { { "menu", "menu" }, { "kits", "kits" }, { "cosmetiques", "ouvrir" }, { "moderation", "moderation" } };
+            String[][] c = { { "menu", "menu" }, { "kits", "kits" }, { "cosmetiques", "ouvrir" }, { "moderation", "moderation" }, { "quetes", "quetes" }, { "profil", "profil" } };
             for (String[] x : c) {
                 event.getDispatcher().register(Commands.literal(x[0]).executes(ctx -> {
                     // laisse le temps au chat de se fermer avant d'ouvrir l'écran

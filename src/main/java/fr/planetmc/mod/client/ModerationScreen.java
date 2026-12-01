@@ -120,6 +120,20 @@ public class ModerationScreen extends Screen {
         int y = height - 30;
         StringBuilder liste = new StringBuilder();
         for (JsonElement e : Outils.a(d, "sanctions")) liste.append(liste.length() > 0 ? "\n" : "").append(e.getAsString());
+        StringBuilder sig = new StringBuilder();
+        for (JsonElement e : Outils.a(d, "signalements")) {
+            JsonObject x = e.getAsJsonObject();
+            sig.append(sig.length() > 0 ? "
+" : "").append(Outils.s(x, "de")).append(" → ").append(Outils.s(x, "contre")).append(" : ").append(Outils.s(x, "motif"));
+        }
+        int nbSig = Outils.a(d, "signalements").size();
+        Button sg = Button.builder(Component.literal("📣 Signalements : " + nbSig).withStyle(nbSig > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY), b -> Outils.demander("signalements_vider", null))
+            .bounds(xActions(), y - 24, 194, 20).build();
+        sg.setTooltip(Tooltip.create(Component.literal(nbSig > 0 ? sig + "
+
+Clic : marquer comme traités" : "Aucun signalement")));
+        sg.active = nbSig > 0;
+        addRenderableWidget(sg);
         Button s = Button.builder(Component.literal("📋 Sanctions : " + Outils.a(d, "sanctions").size()), b -> { }).bounds(xActions(), y, 110, 20).build();
         s.setTooltip(Tooltip.create(Component.literal(liste.length() > 0 ? liste.toString() : "Aucune sanction temporaire en cours")));
         addRenderableWidget(s);
@@ -145,6 +159,19 @@ public class ModerationScreen extends Screen {
             + (Outils.s(j, "prison").isEmpty() ? "" : "⛓ " + Outils.s(j, "prison"));
         g.drawString(font, Component.literal("Monde : " + Outils.s(j, "monde") + "   Position : " + Outils.s(j, "pos")).withStyle(ChatFormatting.GRAY), x, Y0 + 12, 0xFFFFFF);
         g.drawString(font, Component.literal("Vie : " + Outils.s(j, "vie") + "   " + etat).withStyle(ChatFormatting.GRAY), x, Y0 + 24, 0xFFFFFF);
+        // dernières sanctions de ce joueur
+        JsonObject hist = d.has("historique") ? d.getAsJsonObject("historique") : new JsonObject();
+        if (hist.has(choisi)) {
+            var h = hist.getAsJsonArray(choisi);
+            int yh = Y0 + 52 + 7 * (H + 4) + 2;
+            g.drawString(font, Component.literal("Historique (" + h.size() + ") :").withStyle(ChatFormatting.DARK_GRAY), x, yh, 0xFFFFFF);
+            for (int k = Math.max(0, h.size() - 3); k < h.size(); k++) {
+                JsonObject e = h.get(k).getAsJsonObject();
+                java.time.LocalDate date = java.time.Instant.ofEpochMilli(e.get("t").getAsLong()).atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                yh += 10;
+                g.drawString(font, Component.literal(date.getDayOfMonth() + "/" + date.getMonthValue() + " " + Outils.s(e, "action") + " — " + Outils.s(e, "raison") + " (" + Outils.s(e, "par") + ")").withStyle(ChatFormatting.DARK_GRAY), x, yh, 0xFFFFFF);
+            }
+        }
     }
 
     @Override

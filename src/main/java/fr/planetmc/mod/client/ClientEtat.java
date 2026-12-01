@@ -68,6 +68,9 @@ public final class ClientEtat {
             case "moderation" -> mc.setScreen(new ModerationScreen(d));
             case "cosmetiques" -> mc.setScreen(new CosmetiquesScreen(d));
             case "serveurs" -> mc.setScreen(new ServeursScreen(d));
+            case "profil" -> mc.setScreen(new ProfilScreen(d));
+            case "quetes" -> mc.setScreen(new QuetesScreen(d));
+            case "signaler" -> mc.setScreen(new SignalerScreen(d));
             default -> { }
         }
     }
