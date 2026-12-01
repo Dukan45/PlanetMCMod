@@ -37,8 +37,8 @@ public final class Serveur {
         }
         Reseau.Portes paquet = new Reseau.Portes(scores);
         for (ServerPlayer p : serveur.getPlayerList().getPlayers()) {
-            if (!p.connection.hasChannel(Reseau.Portes.TYPE)) continue;
-            // tag lu par le datapack : ce joueur voit les ailes en 3D
+            // tag lu par le datapack du panneau : ce joueur a le mod (ses ailes sont dessinées en 3D, pas en particules)
+            if (!p.connection.hasChannel(Reseau.Portes.TYPE)) { p.removeTag("pmc_mod"); continue; }
             p.addTag("pmc_mod");
             PacketDistributor.sendToPlayer(p, paquet);
         }

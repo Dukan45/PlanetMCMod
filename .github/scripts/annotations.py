@@ -7,11 +7,11 @@ for i, l in enumerate(lignes):
     m = re.search(r'(src/main/[^\s:]+\.java):(\d+): error: (.*)', l)
     if m:
         suite = ' | '.join(x.strip() for x in lignes[i + 1:i + 4] if x.strip())
-        msg = (m.group(3) + ' | ' + suite).replace('%', '%25').replace('\n', ' ')
+        msg = (m.group(3) + ' | ' + suite).replace('%', '%25')
         print(f'::error file={m.group(1)},line={m.group(2)}::{msg[:900]}')
         vues += 1
-    elif re.match(r'^(\* What went wrong:|FAILURE:|> )', l) and vues < 20:
-        suite = ' | '.join(x.strip() for x in lignes[i:i + 6] if x.strip())
+    elif l.startswith('* What went wrong:'):
+        suite = ' | '.join(x.strip() for x in lignes[i + 1:i + 8] if x.strip())
         print(f'::error::{suite[:900]}')
         vues += 1
     if vues >= 20:
