@@ -73,6 +73,9 @@ public final class ClientEtat {
             case "quetes" -> mc.setScreen(new QuetesScreen(d));
             case "signaler" -> mc.setScreen(new SignalerScreen(d));
             case "boxes" -> mc.setScreen(new BoxesScreen(d));
+            case "cadeau" -> mc.setScreen(new CadeauScreen(d));
+            case "succes" -> mc.setScreen(new SuccesScreen(d));
+            case "pass" -> mc.setScreen(new PassScreen(d));
             default -> { }
         }
     }

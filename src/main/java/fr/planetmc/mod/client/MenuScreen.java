@@ -56,7 +56,12 @@ public class MenuScreen extends Screen {
             new T("Lobby", Items.COMPASS, 0x55E0FF, "Retour au lobby", () -> cmd("lobby"), 0),
             new T("Quêtes", Items.WRITABLE_BOOK, 0x55FF88, "3 objectifs par jour = des clés gratuites", () -> Outils.demander("quetes", null), 0),
             new T("Kits", Items.CHEST, 0xFFAA33, kits > 0 ? kits + " kit(s) à prendre !" : "Tes kits gratuits et ceux de ton grade", () -> Outils.demander("kits", "kits"), kits)) });
+        boolean cadeau = Outils.b(d, "cadeau");
+        int passP = Outils.i(d, "passPrendre");
         sections.add(new Object[] { "🎁 Récompenses", 0xFFD54F, List.of(
+            new T("Cadeau du jour", Items.CAKE, 0xFF77DD, cadeau ? "Ton cadeau t'attend !" : "Déjà pris aujourd'hui : reviens demain", () -> Outils.demander("cadeau", "cadeau"), cadeau ? 1 : 0),
+            new T("Pass de saison", Items.NETHER_STAR, 0x55E0FF, "Palier " + Outils.i(d, "palier") + "/30" + (passP > 0 ? " — " + passP + " récompense(s) à prendre" : ""), () -> Outils.demander("pass", "pass"), passP),
+            new T("Succès", Items.GOLDEN_APPLE, 0xFFD54F, "Succès et titres à afficher à côté de ton pseudo", () -> Outils.demander("succes", "succes"), 0),
             new T("Box", Items.ENDER_CHEST, 0xFFD54F, "Voir les chances et ouvrir une box", () -> Outils.demander("boxes", "boxes"), 0),
             new T("Mes clés", Items.TRIPWIRE_HOOK, 0xFFD54F, detail.toString(), () -> cmd("cles"), cles),
             new T("Profil", Items.PLAYER_HEAD, 0xFFAA33, "Tes stats, ta série de votes, voter", () -> Outils.demander("profil", null), 0),
@@ -81,15 +86,15 @@ public class MenuScreen extends Screen {
         int fiche = Math.max(90, Math.min(120, width / 4));
         px0 = 8; py0 = 38; px1 = px0 + fiche; py1 = height - 28;
         int zx = px1 + 10, zl = width - zx - 8, cols = 4, e = 3;
-        int tl = Math.min(110, (zl - (cols - 1) * e) / cols), th = 22;
-        int gx = zx + (zl - (cols * tl + (cols - 1) * e)) / 2, y = 38;
+        int tl = Math.min(110, (zl - (cols - 1) * e) / cols), th = height >= 260 ? 22 : 20, ev = height >= 260 ? 3 : 2;
+        int gx = zx + (zl - (cols * tl + (cols - 1) * e)) / 2, y = 36;
         for (Object[] s : sections) {
             titres.add(new Object[] { s[0], gx, y, s[1] });
-            y += 11;
+            y += 10;
             @SuppressWarnings("unchecked") List<T> ts = (List<T>) s[2];
             for (int k = 0; k < ts.size(); k++)
-                addRenderableWidget(new Tuile(gx + (k % cols) * (tl + e), y + (k / cols) * (th + e), tl, th, ts.get(k)));
-            y += ((ts.size() + cols - 1) / cols) * (th + e) + 3;
+                addRenderableWidget(new Tuile(gx + (k % cols) * (tl + e), y + (k / cols) * (th + ev), tl, th, ts.get(k)));
+            y += ((ts.size() + cols - 1) / cols) * (th + ev) + (height >= 260 ? 3 : 1);
         }
 
         addRenderableWidget(Button.builder(Component.literal("Barre d'infos : " + (ClientEtat.barre() ? "oui" : "non")).withStyle(ChatFormatting.GRAY),

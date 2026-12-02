@@ -69,9 +69,9 @@ public final class Quetes {
     }
 
     // ---- événements du jeu
-    static void bloc(BlockEvent.BreakEvent e) { if (e.getPlayer() instanceof ServerPlayer p) avancer(p, "casser", 1); }
+    static void bloc(BlockEvent.BreakEvent e) { if (e.getPlayer() instanceof ServerPlayer p) { avancer(p, "casser", 1); Joueurs.stat(p, "blocs", 1); } }
     static void mort(LivingDeathEvent e) {
-        if (e.getEntity() instanceof Enemy && e.getSource().getEntity() instanceof ServerPlayer p) avancer(p, "monstres", 1);
+        if (e.getEntity() instanceof Enemy && e.getSource().getEntity() instanceof ServerPlayer p) { avancer(p, "monstres", 1); Joueurs.stat(p, "monstres", 1); }
     }
     static void peche(ItemFishedEvent e) { if (e.getEntity() instanceof ServerPlayer p) avancer(p, "pecher", 1); }
     static void fabrication(PlayerEvent.ItemCraftedEvent e) {
@@ -125,9 +125,12 @@ public final class Quetes {
         if (!cles.has("vote")) { p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Récompense indisponible sur ce serveur.")); return; }
         d.putInt("recu", recu | (1 << n));
         donner(p, cles.get("vote").getAsString(), 1);
+        Joueurs.stat(p, "quetes", 1);
+        Progression.ajouterXp(p, 40, "quête");
         if (d.getInt("recu") == 0b111 && !d.getBoolean("bonus") && cles.has("cosmetique")) {
             d.putBoolean("bonus", true);
             donner(p, cles.get("cosmetique").getAsString(), 1);
+            Progression.ajouterXp(p, 60, "les 3 quêtes");
             Serveur.notif(p, "🎉 Toutes les quêtes du jour !", "Bonus : 1 clé cosmétique", "minecraft:nether_star");
         }
     }

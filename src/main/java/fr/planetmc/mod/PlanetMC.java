@@ -19,5 +19,10 @@ public class PlanetMC {
         NeoForge.EVENT_BUS.addListener(Quetes::mort);
         NeoForge.EVENT_BUS.addListener(Quetes::peche);
         NeoForge.EVENT_BUS.addListener(Quetes::fabrication);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Progression.commandes(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(Progression::connexion);
+        NeoForge.EVENT_BUS.addListener(Progression::deconnexion);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nom);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nomTab);
     }
 }

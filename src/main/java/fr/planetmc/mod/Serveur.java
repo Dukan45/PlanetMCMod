@@ -41,7 +41,7 @@ public final class Serveur {
     private static final Map<UUID, int[]> DERNIER = new HashMap<>();
     private static final Map<UUID, Long> DERNIERE_EMOTE = new HashMap<>();
 
-    private static boolean aLeMod(ServerPlayer p) { return p.connection.hasChannel(Reseau.Portes.TYPE); }
+    static boolean aLeMod(ServerPlayer p) { return p.connection.hasChannel(Reseau.Portes.TYPE); }
 
     static Objective objectif(Scoreboard sb, String emplacement, boolean creer) {
         String nom = Cosmetiques.objectif(emplacement);
@@ -87,6 +87,8 @@ public final class Serveur {
         // quêtes du jour (tous les joueurs, avec ou sans le mod)
         for (ServerPlayer p : serveur.getPlayerList().getPlayers())
             Quetes.seconde(p, compteur, compteur % 400 == 0 ? Donnees.profil(serveur, p.getGameProfile().getName()) : null);
+        if (cinq) for (ServerPlayer p : serveur.getPlayerList().getPlayers()) boxesOuvertes(p);
+        if (compteur % 1200 == 0) Progression.minute(serveur);
         if (cinq) {
             DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
             for (UUID u : new ArrayList<>(DERNIERE_EMOTE.keySet())) if (serveur.getPlayerList().getPlayer(u) == null) { DERNIERE_EMOTE.remove(u); Quetes.oublier(u); }
@@ -128,6 +130,20 @@ public final class Serveur {
         if (kits > avant[1]) notif(p, "🎒 Kit disponible !", "Prends-le dans /kits", "minecraft:chest");
     }
 
+    private static final Map<UUID, Integer> CLES_VUES = new HashMap<>();
+
+    /** Box ouvertes : des clés ont disparu de l'inventaire pendant qu'une roulette tourne près du joueur. */
+    private static void boxesOuvertes(ServerPlayer p) {
+        JsonObject boxes = Donnees.pmc(p.server).has("boxes") ? Donnees.pmc(p.server).getAsJsonObject("boxes") : new JsonObject();
+        int n = 0;
+        for (String t : boxes.keySet()) n += Donnees.cles(p, t);
+        Integer avant = CLES_VUES.put(p.getUUID(), n);
+        if (avant == null || n >= avant) return;
+        boolean roulette = !p.serverLevel().getEntities((net.minecraft.world.entity.Entity) null, p.getBoundingBox().inflate(16),
+            e -> e.getTags().contains("pmc_roll")).isEmpty();
+        if (roulette) Joueurs.stat(p, "boxes", avant - n);
+    }
+
     public static void notif(ServerPlayer p, String titre, String texte, String icone) {
         if (aLeMod(p)) PacketDistributor.sendToPlayer(p, new Reseau.Notif(titre, texte, icone));
     }
@@ -167,7 +183,7 @@ public final class Serveur {
         p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), cmd);
     }
 
-    private static void ecran(ServerPlayer p, String nom, String json) { PacketDistributor.sendToPlayer(p, new Reseau.Ecran(nom, json)); }
+    static void ecran(ServerPlayer p, String nom, String json) { PacketDistributor.sendToPlayer(p, new Reseau.Ecran(nom, json)); }
 
     static void demande(ServerPlayer p, String action) {
         if (action.equals("menu")) { ecran(p, "menu", Donnees.menuJson(p)); return; }
@@ -206,6 +222,19 @@ public final class Serveur {
         }
         if (action.equals("signalements_vider")) { if (estStaff(p)) { commande(p, "moderation signalements vider"); ecran(p, "moderation", moderationJson(p)); } return; }
         if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
+        if (action.equals("cadeau")) { ecran(p, "cadeau", Progression.cadeauJson(p)); return; }
+        if (action.equals("cadeau_prendre")) { Progression.prendreCadeau(p); ecran(p, "cadeau", Progression.cadeauJson(p)); return; }
+        if (action.equals("succes")) { ecran(p, "succes", Progression.succesJson(p)); return; }
+        if (action.startsWith("titre:") && action.substring(6).matches("[a-z_]{1,24}")) { Progression.choisirTitre(p, action.substring(6)); ecran(p, "succes", Progression.succesJson(p)); return; }
+        if (action.equals("pass")) { ecran(p, "pass", Progression.passJson(p)); return; }
+        if (action.equals("pass_tout")) { Progression.prendreTout(p); ecran(p, "pass", Progression.passJson(p)); return; }
+        if (action.matches("pass_prendre:[0-9]{1,2}:[lv]")) {
+            String[] x = action.split(":");
+            Progression.prendrePalier(p, Integer.parseInt(x[1]), x[2].equals("v"));
+            Joueurs.sauver(p);
+            ecran(p, "pass", Progression.passJson(p));
+            return;
+        }
         if (action.startsWith("admin:")) { admin(p, action.substring(6)); return; }
         if (action.equals("moderation") || action.equals("prisonici") || action.startsWith("mod:")) { moderation(p, action); return; }
         cosmetiques(p, action);

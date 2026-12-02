@@ -246,6 +246,9 @@ public final class Donnees {
         out.addProperty("kitsDispo", dispo);
         out.addProperty("staff", Serveur.estStaff(p));
         out.addProperty("fondateur", Serveur.estFondateur(p));
+        out.addProperty("cadeau", Progression.cadeauDispo(p));
+        out.addProperty("passPrendre", Progression.aPrendre(p));
+        out.addProperty("palier", Progression.palier(p));
         out.addProperty("donnees", d.size() > 0);
         return out.toString();
     }
