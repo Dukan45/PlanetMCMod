@@ -2,7 +2,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
 }
 
-version = '1.0.0'
+version = '1.1.0'
 group = 'fr.planetmc'
 base { archivesName = 'planetmc-passerelle-forge-1.20.1' }
 
@@ -13,6 +13,7 @@ minecraft {
 }
 
 sourceSets.main.java.srcDir '../commun'
+sourceSets.main.java.srcDir '../../commun-jeu'
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'

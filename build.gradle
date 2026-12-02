@@ -12,6 +12,8 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+sourceSets.main.java.srcDir 'commun-jeu'
+
 neoForge {
     version = project.neo_version
 

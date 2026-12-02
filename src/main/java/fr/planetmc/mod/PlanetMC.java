@@ -32,12 +32,16 @@ public class PlanetMC {
         NeoForge.EVENT_BUS.addListener(Progression::deconnexion);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nom);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nomTab);
-        // fonctions du panneau chargées à chaud (remplace le datapack : plus de /reload)
-        NeoForge.EVENT_BUS.addListener(DatapackInterne::demarrage);
-        NeoForge.EVENT_BUS.addListener(DatapackInterne::tick);
-        NeoForge.EVENT_BUS.addListener(DatapackInterne::apresReload);
-        NeoForge.EVENT_BUS.addListener(DatapackInterne::clicDroit);
-        NeoForge.EVENT_BUS.addListener(DatapackInterne::clicGauche);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> DatapackInterne.commandes(e.getDispatcher()));
+        // jeu PlanetMC en Java (box, roulette, auras, commandes…) : remplace le datapack, données dans config/planetmc/jeu.json
+        fr.planetmc.jeu.Moteur.Ici.M = new MoteurNeo();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> fr.planetmc.jeu.Jeu.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> fr.planetmc.jeu.Jeu.commandes(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) fr.planetmc.jeu.Jeu.deconnexion(p); });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getLevel().isClientSide() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return;
+            if (fr.planetmc.jeu.Jeu.clic(p, e.getTarget(), true)) { e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS); e.setCanceled(true); } });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && fr.planetmc.jeu.Jeu.clic(p, e.getTarget(), false)) e.setCanceled(true); });
     }
 }

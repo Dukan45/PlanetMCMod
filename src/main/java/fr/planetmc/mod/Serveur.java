@@ -170,7 +170,7 @@ public final class Serveur {
         Map.entry("soleil", "weather clear"), Map.entry("pluie", "weather rain"),
         Map.entry("creatif", "gamemode creative"), Map.entry("survie", "gamemode survival"), Map.entry("spectateur", "gamemode spectator"),
         Map.entry("vol", "fly"), Map.entry("dieu", "god"), Map.entry("soigner", "heal"), Map.entry("nourrir", "feed"),
-        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("evt_boss", "evenement lancer boss 1"), Map.entry("evt_drop", "evenement lancer drop 1"), Map.entry("evt_stop", "evenement arreter"), Map.entry("sauver", "save-all"), Map.entry("recharger", "pmc recharger"));
+        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "pmcjeu retirer_box"), Map.entry("tp_box", "pmcjeu definir_box"), Map.entry("spawn_construire", "pmcjeu construire_spawn"), Map.entry("evt_boss", "evenement lancer boss 1"), Map.entry("evt_drop", "evenement lancer drop 1"), Map.entry("evt_stop", "evenement arreter"), Map.entry("sauver", "save-all"), Map.entry("recharger", "pmcjeu recharger"));
 
     /** admin:<outil> ou admin:setwarp|delwarp|warp:<nom> — revérifié ici, quel que soit le client. */
     private static void admin(ServerPlayer p, String a) {
@@ -181,7 +181,7 @@ public final class Serveur {
             return;
         }
         if (x.length == 2 && x[0].equals("placer")) {
-            if (x[1].matches("[a-z0-9_]{1,24}") && Donnees.boxExiste(p.server, x[1])) commande(p, "function planetmc:placer_" + x[1]);
+            if (x[1].matches("[a-z0-9_]{1,24}") && Donnees.boxExiste(p.server, x[1])) commande(p, "pmcjeu placer_" + x[1]);
             return;
         }
         String c = ADMIN.get(a);
@@ -217,8 +217,9 @@ public final class Serveur {
         if (action.startsWith("ouvrir_box:")) {
             String t = action.substring(11);
             if (!t.matches("[a-z0-9_]{1,24}") || !Donnees.boxExiste(p.server, t)) return;
-            // même chemin qu'un clic sur le coffre de la box : la fonction du datapack retire la clé et lance la roulette
-            p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),
+            // même chemin qu'un clic sur le coffre de la box : retire la clé et lance la roulette
+            if (fr.planetmc.jeu.Jeu.actif()) fr.planetmc.jeu.Jeu.ouvrirBox(p, t);
+            else p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),
                 "execute as " + p.getGameProfile().getName() + " at @s run function planetmc:ouvrir_" + t);
             return;
         }

@@ -20,10 +20,18 @@ public class PasserelleFabric implements ModInitializer, Plateforme {
     @Override
     public void onInitialize() {
         Plateforme.Ici.P = this;
-        ServerTickEvents.END_SERVER_TICK.register(Passerelle::tick);
-        CommandRegistrationCallback.EVENT.register((d, acces, env) -> Passerelle.commandes(d));
+        fr.planetmc.jeu.Moteur.Ici.M = new MoteurFabric();
+        ServerTickEvents.END_SERVER_TICK.register(s -> { Passerelle.tick(s); fr.planetmc.jeu.Jeu.tick(s); });
+        CommandRegistrationCallback.EVENT.register((d, acces, env) -> { Passerelle.commandes(d); fr.planetmc.jeu.Jeu.commandes(d); });
         ServerPlayConnectionEvents.JOIN.register((h, envoi, s) -> Passerelle.connexion(h.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> Passerelle.deconnexion(h.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> { Passerelle.deconnexion(h.player); fr.planetmc.jeu.Jeu.deconnexion(h.player); });
+        // coffres des box (entité « interaction ») : clic droit = tirage, clic gauche = lots possibles
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((joueur, monde, main, cible, touche) ->
+            !monde.isClientSide() && main == net.minecraft.world.InteractionHand.MAIN_HAND && joueur instanceof ServerPlayer p && fr.planetmc.jeu.Jeu.clic(p, cible, true)
+                ? net.minecraft.world.InteractionResult.SUCCESS : net.minecraft.world.InteractionResult.PASS);
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((joueur, monde, main, cible, touche) ->
+            !monde.isClientSide() && joueur instanceof ServerPlayer p && fr.planetmc.jeu.Jeu.clic(p, cible, false)
+                ? net.minecraft.world.InteractionResult.SUCCESS : net.minecraft.world.InteractionResult.PASS);
         PlayerBlockBreakEvents.AFTER.register((monde, joueur, pos, etat, be) -> { if (joueur instanceof ServerPlayer p) Passerelle.blocCasse(p); });
         ServerLivingEntityEvents.AFTER_DEATH.register((mort, source) -> {
             if (mort instanceof Enemy && source.getEntity() instanceof ServerPlayer p) Passerelle.monstreTue(p);

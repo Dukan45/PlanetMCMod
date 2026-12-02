@@ -4,9 +4,7 @@
   "package": "fr.planetmc.mod.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ArchitecturyGardeMixin",
-    "BibliothequeFonctionsAccess",
-    "GestionnaireFonctionsAccess"
+    "ArchitecturyGardeMixin"
   ],
   "injectors": {
     "defaultRequire": 0
