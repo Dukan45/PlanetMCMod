@@ -123,9 +123,9 @@ public class AdminScreen extends Screen {
         y += H + E + 3;
 
         titres.add(new Object[] { "🎉 Événements (annonce puis départ dans 1 min)", y }); y += 11;
-        for (int k = 0; k < EVENEMENTS.length; k++) {
-            String[] e = EVENEMENTS[k];
-            b(e[1], ChatFormatting.getByName(e[2]), e[3], k % 4, y + (k / 4) * (H + E), 1, x -> envoyer("evt:" + e[0]));
+        for (int n = 0; n < EVENEMENTS.length; n++) {
+            String[] e = EVENEMENTS[n];
+            b(e[1], ChatFormatting.getByName(e[2]), e[3], n % 4, y + (n / 4) * (H + E), 1, x -> envoyer("evt:" + e[0]));
         }
         bas = y + ((EVENEMENTS.length + 3) / 4) * (H + E);
         addRenderableWidget(Button.builder(Component.literal("← Retour"), x -> minecraft.setScreen(parent)).bounds(width - 64, 4, 60, 16).build());
