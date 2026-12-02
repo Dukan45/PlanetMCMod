@@ -126,8 +126,8 @@ public class MenuScreen extends Screen {
             }
         }
         // la planète, en bas à droite
-        int r = Math.max(40, Math.min(80, height / 3));
-        planete(g, width - r / 2 - 10, height - r / 3, r, t);
+        int r = Math.max(34, Math.min(60, height / 4));
+        planete(g, width - r / 3 - 6, height - r / 4, r, t);
     }
 
     @Override
@@ -183,7 +183,7 @@ public class MenuScreen extends Screen {
             g.fill(fin, yy + 4, fin + 60, yy + 5, 0x60000000 | c);
         }
         for (var w : renderables) w.render(g, mx, my, pt);
-        g.drawCenteredString(font, "§8planetmc.fr", width / 2, height - 18, 0xFFFFFF);
+        g.drawCenteredString(font, "§8planetmc.fr", (px0 + px1) / 2, py1 + 6, 0xFFFFFF);
     }
 
     @Override
