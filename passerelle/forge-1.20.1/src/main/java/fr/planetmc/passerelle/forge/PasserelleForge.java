@@ -29,6 +29,7 @@ public class PasserelleForge implements Plateforme {
         MinecraftForge.EVENT_BUS.addListener(this::tick);
         MinecraftForge.EVENT_BUS.addListener(this::commandes);
         MinecraftForge.EVENT_BUS.addListener(this::connexion);
+        MinecraftForge.EVENT_BUS.addListener(this::chat);
         MinecraftForge.EVENT_BUS.addListener(this::deconnexion);
         MinecraftForge.EVENT_BUS.addListener(this::bloc);
         MinecraftForge.EVENT_BUS.addListener(this::mort);
@@ -52,7 +53,9 @@ public class PasserelleForge implements Plateforme {
     private void clicGauche(net.minecraftforge.event.entity.player.AttackEntityEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && fr.planetmc.jeu.Jeu.clic(p, e.getTarget(), false)) e.setCanceled(true);
     }
-    private void connexion(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) Passerelle.connexion(p); }
+    private void connexion(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) { Passerelle.connexion(p); fr.planetmc.jeu.Jeu.connexion(p); } }
+    // joueur rendu muet par la modération : message bloqué
+    private void chat(net.minecraftforge.event.ServerChatEvent e) { if (fr.planetmc.jeu.Jeu.chatBloque(e.getPlayer())) e.setCanceled(true); }
     private void deconnexion(PlayerEvent.PlayerLoggedOutEvent e) { if (e.getEntity() instanceof ServerPlayer p) { Passerelle.deconnexion(p); fr.planetmc.jeu.Jeu.deconnexion(p); } }
     private void bloc(BlockEvent.BreakEvent e) { if (e.getPlayer() instanceof ServerPlayer p) Passerelle.blocCasse(p); }
     private void mort(LivingDeathEvent e) {

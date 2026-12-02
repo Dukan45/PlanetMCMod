@@ -86,4 +86,21 @@ public class MoteurNeo implements Moteur {
             "transfer " + hote + " " + port + " " + p.getGameProfile().getName());
         return true;
     }
+
+    // ---- objets des menus coffre (1.21.1 : composants)
+    @Override public void lore(ItemStack st, java.util.List<Component> lignes, boolean ajouter) {
+        java.util.List<Component> l = new java.util.ArrayList<>();
+        if (ajouter) l.addAll(st.getOrDefault(DataComponents.LORE, net.minecraft.world.item.component.ItemLore.EMPTY).lines());
+        l.addAll(lignes);
+        st.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(l.size() > 256 ? l.subList(0, 256) : l));
+    }
+    @Override public void brille(ItemStack st) { st.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true); }
+    @Override public void modele(ItemStack st, int n) { st.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(n)); }
+    @Override public void tete(ItemStack st, ServerPlayer c) { st.set(DataComponents.PROFILE, new net.minecraft.world.item.component.ResolvableProfile(c.getGameProfile())); }
+    @Override public String versTexte(MinecraftServer s, ItemStack st) { return st.save(s.registryAccess()).toString(); }
+    @Override public ItemStack deTexte(MinecraftServer s, String t) {
+        try { return ItemStack.parseOptional(s.registryAccess(), net.minecraft.nbt.TagParser.parseTag(t)); }
+        catch (Exception e) { throw new IllegalArgumentException(e.getMessage(), e); }
+    }
+    @Override public CompoundTag lireNbt(Path f) throws java.io.IOException { return net.minecraft.nbt.NbtIo.readCompressed(f, net.minecraft.nbt.NbtAccounter.unlimitedHeap()); }
 }

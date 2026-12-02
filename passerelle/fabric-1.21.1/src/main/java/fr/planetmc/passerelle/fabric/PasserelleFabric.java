@@ -23,7 +23,9 @@ public class PasserelleFabric implements ModInitializer, Plateforme {
         fr.planetmc.jeu.Moteur.Ici.M = new MoteurFabric();
         ServerTickEvents.END_SERVER_TICK.register(s -> { Passerelle.tick(s); fr.planetmc.jeu.Jeu.tick(s); });
         CommandRegistrationCallback.EVENT.register((d, acces, env) -> { Passerelle.commandes(d); fr.planetmc.jeu.Jeu.commandes(d); });
-        ServerPlayConnectionEvents.JOIN.register((h, envoi, s) -> Passerelle.connexion(h.player));
+        ServerPlayConnectionEvents.JOIN.register((h, envoi, s) -> { Passerelle.connexion(h.player); fr.planetmc.jeu.Jeu.connexion(h.player); });
+        // joueur rendu muet par la modération : message bloqué
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((msg, joueur, params) -> !fr.planetmc.jeu.Jeu.chatBloque(joueur));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> { Passerelle.deconnexion(h.player); fr.planetmc.jeu.Jeu.deconnexion(h.player); });
         // coffres des box (entité « interaction ») : clic droit = tirage, clic gauche = lots possibles
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((joueur, monde, main, cible, touche) ->

@@ -24,6 +24,9 @@ public final class Donnees {
     private static long lu = -1;
 
     static JsonObject pmc(MinecraftServer serveur) {
+        // menus en Java (jeu.json) : plus de script KubeJS
+        JsonObject j = fr.planetmc.jeu.Jeu.menus();
+        if (j.size() > 0) return j;
         try {
             Path f = serveur.getServerDirectory().resolve("kubejs").resolve("server_scripts").resolve("planetmc_panneau.js");
             if (!Files.exists(f)) return new JsonObject();
@@ -85,6 +88,7 @@ public final class Donnees {
 
     /** 0 = disponible, -1 = déjà pris (kit unique), sinon millisecondes restantes. */
     static long reste(ServerPlayer p, JsonObject kit) {
+        if (fr.planetmc.jeu.Jeu.menusJava()) return fr.planetmc.jeu.Jeu.kitReste(p, kit);
         String v = p.getPersistentData().getString("pmc_kit_" + str(kit, "id", ""));
         long t;
         try { t = v.isEmpty() ? 0 : (long) Double.parseDouble(v); } catch (NumberFormatException e) { t = 0; }

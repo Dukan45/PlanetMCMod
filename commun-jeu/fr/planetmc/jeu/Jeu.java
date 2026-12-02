@@ -57,6 +57,31 @@ public final class Jeu {
     static Moteur M() { return Moteur.Ici.M; }
     public static boolean actif() { return D.size() > 0; }
 
+    // ------------------------------------------------------------ menus coffre en Java (autrefois le script KubeJS du panneau)
+    private static final Path SCRIPT_KJS = Path.of("kubejs", "server_scripts", "planetmc_panneau.js");
+    /** Le script KubeJS du panneau était là au démarrage : c'est lui qui gère les menus jusqu'au prochain redémarrage. */
+    private static Boolean scriptKjs = null;
+    /** Les commandes des menus Java ont été enregistrées au démarrage. */
+    private static boolean commandesMenus = false;
+    static boolean scriptKjs() { if (scriptKjs == null) scriptKjs = Files.exists(SCRIPT_KJS); return scriptKjs; }
+    /** Menus, kits, modération et économie gérés ici (et plus par KubeJS). */
+    public static boolean menusJava() { return actif() && !scriptKjs() && D.has("menus") && D.get("menus").isJsonObject(); }
+    /** Menus en coffre plutôt qu'en livre ou dans le chat (serveurs qui avaient KubeJS, ou sans livre-menu). */
+    static boolean coffres() { return menusJava() && (kubejs() || txt(D, "livre").isEmpty()); }
+    /** Données des menus (kits, grades, box…) pour le mod PlanetMC ; vide si les menus ne sont pas en Java. */
+    public static JsonObject menus() { return menusJava() ? obj(D, "menus") : new JsonObject(); }
+    public static long kitReste(ServerPlayer p, JsonObject kit) { return Menus.kitReste(p, kit); }
+
+    // ------------------------------------------------------------ tâches différées (en ticks)
+    private static final List<Object[]> PLUS_TARD = new ArrayList<>();
+    static void plusTard(int t, Runnable r) { PLUS_TARD.add(new Object[] { ticks + Math.max(1, t), r }); }
+    private static void taches() {
+        if (PLUS_TARD.isEmpty()) return;
+        List<Object[]> l = new ArrayList<>();
+        PLUS_TARD.removeIf(x -> { if ((int) x[0] <= ticks) { l.add(x); return true; } return false; });
+        for (Object[] x : l) try { ((Runnable) x[1]).run(); } catch (Exception e) { LOG.warn("[PlanetMC] Tâche différée : {}", e.toString()); }
+    }
+
     // ------------------------------------------------------------ données
     static JsonObject obj(JsonObject o, String k) { return o != null && o.has(k) && o.get(k).isJsonObject() ? o.getAsJsonObject(k) : new JsonObject(); }
     static JsonArray arr(JsonObject o, String k) { return o != null && o.has(k) && o.get(k).isJsonArray() ? o.getAsJsonArray(k) : new JsonArray(); }
@@ -130,6 +155,16 @@ public final class Jeu {
         ticks++;
         if (ticks % 40 == 1) lire(s, false);
         if (!actif()) return;
+        taches();
+        if (menusJava() && ticks % 20 == 0) {
+            try {
+                if (!commandesMenus && ticks % 1200 == 20) LOG.warn("[PlanetMC] Menus Java prêts : leurs commandes seront actives au prochain redémarrage du serveur.");
+                if (ticks == 20 || ticks % 6000 == 0) Moderation.stockage(s);
+                Moderation.boucle(s);
+                if (Economie.actif()) { Economie.boucle(s); if (ticks % 100 == 0) Economie.scores(s); }
+                Stock.sauver(s);
+            } catch (Exception e) { if (ticks % 200 == 0) LOG.warn("[PlanetMC] Erreur dans la boucle des menus : {}", e.toString()); }
+        }
         try {
             Boxes.tick(s, ticks);
             if (ticks % 4 == 0) auras(s);
@@ -161,7 +196,34 @@ public final class Jeu {
     }
 
     // ------------------------------------------------------------ commandes
+    /** jeu.json lu directement (au démarrage, avant le premier tick) : contient-il les données des menus ? */
+    private static boolean menusAuDemarrage() {
+        try {
+            Path f = Path.of("config", "planetmc", "jeu.json");
+            if (!Files.exists(f)) return false;
+            JsonObject o = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            return o.has("menus") && o.get("menus").isJsonObject();
+        } catch (Exception e) { return false; }
+    }
+
     public static void commandes(CommandDispatcher<CommandSourceStack> d) {
+        scriptKjs = Files.exists(SCRIPT_KJS);
+        if (!scriptKjs && menusAuDemarrage()) {
+            commandesMenus = true;
+            Moderation.commandes(d);
+            Economie.commandes(d);
+            d.register(Commands.literal("boxes").executes(ctx -> { ServerPlayer p = ctx.getSource().getPlayer(); if (p == null || !menusJava()) return 0; Menus.boxesMenu(p); return 1; }));
+            d.register(Commands.literal("kits")
+                .executes(ctx -> { ServerPlayer p = ctx.getSource().getPlayer(); if (p == null || !menusJava()) return 0; Menus.kitsMenu(p); return 1; })
+                .then(Commands.literal("liste").executes(ctx -> { ServerPlayer p = ctx.getSource().getPlayer(); if (p == null || !menusJava()) return 0; Menus.kitsChat(p); return 1; }))
+                .then(Commands.literal("prendre").then(Commands.argument("kit", StringArgumentType.word()).executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayer(); if (p == null || !menusJava()) return 0;
+                    JsonObject k = Menus.kit(StringArgumentType.getString(ctx, "kit"));
+                    if (k == null) { dire(p, t("Ce kit n'existe pas.", "red")); return 0; }
+                    Menus.kitPrendre(p, k); return 1;
+                }))));
+            LOG.info("[PlanetMC] Menus, kits, modération et économie : gérés par PlanetMC en Java (plus de script KubeJS).");
+        }
         for (String c : CMDS) d.register(Commands.literal(c).executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayer();
             if (p == null) return 0;
@@ -282,7 +344,8 @@ public final class Jeu {
                 }
             }
             case "menu" -> {
-                if (kubejs()) lancer(p, "pmcgui menu");
+                if (coffres()) Menus.menu(p);
+                else if (kubejs() && !menusJava()) lancer(p, "pmcgui menu");
                 else if (!txt(D, "livre").isEmpty()) Livre.menu(p);
                 else {
                     dire(p, titre("── Menu PlanetMC ──"));
@@ -315,7 +378,7 @@ public final class Jeu {
     private static void lobby(ServerPlayer p) {
         JsonObject lb = obj(D, "lobby");
         if (txt(lb, "hote").isEmpty()) { dire(p, t("Le lobby PlanetMC n'est pas encore ouvert.", "gray")); return; }
-        if (kubejs() && !oui(D, "kjsAncien")) { lancer(p, "pmcgui lobby"); return; }
+        if (kubejs() && !oui(D, "kjsAncien") && !menusJava()) { lancer(p, "pmcgui lobby"); return; }
         int port = (int) nb(lb, "port", 25565);
         if (M().transferer(p, txt(lb, "hote"), port)) { dire(p, t("➜ Retour au lobby…", "aqua")); return; }
         String adr = txt(lb, "hote") + ":" + port;
@@ -326,7 +389,8 @@ public final class Jeu {
     /** 1 = menu, 2 = retirer l'aura, 10+n = équiper l'aura n. */
     static void cosmetique(ServerPlayer p, int v) {
         if (v == 1) {
-            if (kubejs()) { lancer(p, "pmcgui cosmetiques"); return; }
+            if (coffres()) { Menus.cosmetiques(p, 0); return; }
+            if (kubejs() && !menusJava()) { lancer(p, "pmcgui cosmetiques"); return; }
             dire(p, Component.literal("── ✨ Mes cosmétiques ──").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             boolean une = false;
             for (JsonElement e : arr(D, "auras")) {
@@ -388,7 +452,17 @@ public final class Jeu {
         return false;
     }
 
-    public static void deconnexion(ServerPlayer p) { Livre.deconnexion(p.getUUID()); }
+    public static void deconnexion(ServerPlayer p) { Livre.deconnexion(p.getUUID()); Menus.deconnexion(p); }
+
+    /** Connexion : crédits, messages et colis de l'hôtel des ventes reçus pendant l'absence. */
+    public static void connexion(ServerPlayer p) {
+        try { if (menusJava() && Economie.actif()) Economie.connexion(p); } catch (Exception e) { LOG.warn("[PlanetMC] Connexion de {} : {}", p.getGameProfile().getName(), e.toString()); }
+    }
+
+    /** Chat : true si le message doit être bloqué (joueur rendu muet par la modération). */
+    public static boolean chatBloque(ServerPlayer p) {
+        try { return menusJava() && Moderation.muet(p); } catch (Exception e) { return false; }
+    }
 
     /** Ouverture d'une box depuis un écran du mod (même chemin qu'un clic sur le coffre). */
     public static void ouvrirBox(ServerPlayer p, String t) { if (box(t) != null) Boxes.ouvrir(p, t); }

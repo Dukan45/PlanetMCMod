@@ -6,7 +6,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import net.minecraft.nbt.CompoundTag;
+
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Ce qui change selon la version de Minecraft (1.20.1 / 1.21.1) et le moteur (NeoForge, Forge, Fabric).
@@ -41,6 +44,23 @@ public interface Moteur {
 
     /** Envoie le joueur sur un autre serveur ; false si la version ne sait pas faire (1.20.1). */
     boolean transferer(ServerPlayer p, String hote, int port);
+
+    // ---- objets des menus coffre
+    /** Lignes de description : remplacent celles de l'objet, ou s'ajoutent dessous. */
+    void lore(ItemStack st, List<Component> lignes, boolean ajouter);
+    /** Fait briller l'objet. */
+    void brille(ItemStack st);
+    /** Numéro de modèle du pack de ressources (custom_model_data). */
+    void modele(ItemStack st, int n);
+    /** Tête du joueur c. */
+    void tete(ItemStack st, ServerPlayer c);
+    /** Cache les lignes techniques (enchantements, attributs) d'une icône de menu ; rien à faire en 1.21. */
+    default void cacher(ItemStack st) { }
+    /** Objet complet en texte (hôtel des ventes) et l'inverse. */
+    String versTexte(MinecraftServer s, ItemStack st);
+    ItemStack deTexte(MinecraftServer s, String texte);
+    /** Fichier NBT compressé (données de KubeJS, fichiers des joueurs). */
+    CompoundTag lireNbt(Path f) throws java.io.IOException;
 
     final class Ici { public static Moteur M; private Ici() {} }
 }

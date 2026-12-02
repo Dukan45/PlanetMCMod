@@ -77,4 +77,33 @@ public class MoteurForge implements Moteur {
     }
 
     @Override public boolean transferer(ServerPlayer p, String hote, int port) { return false; }   // pas de transfert en 1.20.1
+
+    // ---- objets des menus coffre (1.20.1 : NBT)
+    @Override public void lore(ItemStack st, java.util.List<Component> lignes, boolean ajouter) {
+        CompoundTag disp = st.getOrCreateTagElement("display");
+        net.minecraft.nbt.ListTag l = ajouter ? disp.getList("Lore", net.minecraft.nbt.Tag.TAG_STRING) : new net.minecraft.nbt.ListTag();
+        for (Component c : lignes) l.add(net.minecraft.nbt.StringTag.valueOf(Component.Serializer.toJson(c)));
+        disp.put("Lore", l);
+    }
+    @Override public void brille(ItemStack st) {
+        CompoundTag t = st.getOrCreateTag();
+        if (!t.contains("Enchantments")) {
+            net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+            CompoundTag e = new CompoundTag();
+            e.putString("id", "minecraft:unbreaking");
+            e.putShort("lvl", (short) 1);
+            l.add(e);
+            t.put("Enchantments", l);
+        }
+        t.putInt("HideFlags", t.getInt("HideFlags") | 1);
+    }
+    @Override public void modele(ItemStack st, int n) { st.getOrCreateTag().putInt("CustomModelData", n); }
+    @Override public void tete(ItemStack st, ServerPlayer c) { st.getOrCreateTag().put("SkullOwner", net.minecraft.nbt.NbtUtils.writeGameProfile(new CompoundTag(), c.getGameProfile())); }
+    @Override public void cacher(ItemStack st) { st.getOrCreateTag().putInt("HideFlags", 63); }
+    @Override public String versTexte(MinecraftServer s, ItemStack st) { return st.save(new CompoundTag()).toString(); }
+    @Override public ItemStack deTexte(MinecraftServer s, String t) {
+        try { return ItemStack.of(net.minecraft.nbt.TagParser.parseTag(t)); }
+        catch (Exception e) { throw new IllegalArgumentException(e.getMessage(), e); }
+    }
+    @Override public CompoundTag lireNbt(Path f) throws java.io.IOException { return net.minecraft.nbt.NbtIo.readCompressed(f.toFile()); }
 }

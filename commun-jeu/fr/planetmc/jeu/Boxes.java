@@ -71,10 +71,11 @@ final class Boxes {
         JsonObject b = Jeu.box(t);
         if (b == null) return;
         if (cles(p, t) == 0) { Jeu.dire(p, Jeu.t("Tu n'as pas de " + Jeu.txt(b, "cle").toLowerCase(Locale.ROOT) + ". Vote pour PlanetMC pour en gagner !", "red")); return; }
-        if (Jeu.kubejs()) {   // roulette en menu coffre (script KubeJS du panneau)
+        if (Jeu.kubejs()) {   // roulette en menu coffre (en Java, ou par l'ancien script KubeJS du panneau)
             if (p.getTags().contains("pmc_tirage")) { Jeu.dire(p, Jeu.t("Ton tirage est déjà en cours !", "yellow")); return; }
             prendreCle(p, t);
-            Jeu.lancer(p, "pmcgui roulette " + t);
+            if (Jeu.menusJava()) Menus.roulette(p, t);
+            else Jeu.lancer(p, "pmcgui roulette " + t);
             return;
         }
         ServerLevel lvl = p.serverLevel();
@@ -248,7 +249,8 @@ final class Boxes {
     static void apercu(ServerPlayer p, String t) {
         JsonObject b = Jeu.box(t);
         if (b == null) return;
-        if (Jeu.kubejs()) { Jeu.lancer(p, "pmcgui apercu " + t); return; }
+        if (Jeu.coffres()) { Menus.apercu(p, t); return; }
+        if (Jeu.kubejs() && !Jeu.menusJava()) { Jeu.lancer(p, "pmcgui apercu " + t); return; }
         String c = Jeu.txt(b, "couleur");
         Jeu.dire(p, Component.literal("── 📦 " + Jeu.txt(b, "nom") + " : lots possibles ──").withStyle(Jeu.couleur(c), ChatFormatting.BOLD));
         JsonArray lots = Jeu.arr(b, "lots");
