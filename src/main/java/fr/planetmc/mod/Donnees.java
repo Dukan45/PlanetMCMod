@@ -151,6 +151,56 @@ public final class Donnees {
         return out.toString();
     }
 
+    /** JSON de l'écran des box : chaque box, ses clés dans l'inventaire et les chances de chaque lot. */
+    static String boxesJson(ServerPlayer p) {
+        JsonObject d = pmc(p.server), boxes = obj(d, "boxes"), out = new JsonObject();
+        java.util.Map<String, JsonObject> auras = new java.util.HashMap<>();
+        for (JsonElement e : arr(d, "auras")) auras.put(str(e.getAsJsonObject(), "id", ""), e.getAsJsonObject());
+        JsonArray liste = new JsonArray();
+        for (String t : boxes.keySet()) {
+            JsonObject b = obj(boxes, t), o = new JsonObject();
+            o.addProperty("type", t);
+            o.addProperty("nom", str(b, "nom", t));
+            o.addProperty("couleur", str(b, "couleur", "white"));
+            o.addProperty("cle", str(b, "cle", "Clé"));
+            o.addProperty("n", cles(p, t));
+            double total = 0;
+            for (JsonElement e : arr(b, "loot")) total += e.getAsJsonObject().has("poids") ? e.getAsJsonObject().get("poids").getAsDouble() : 0;
+            java.util.List<JsonObject> lots = new java.util.ArrayList<>();
+            for (JsonElement e : arr(b, "loot")) {
+                JsonObject l = e.getAsJsonObject(), x = new JsonObject();
+                double poids = l.has("poids") ? l.get("poids").getAsDouble() : 0;
+                if (l.has("aura")) {
+                    JsonObject a = auras.getOrDefault(str(l, "aura", ""), new JsonObject());
+                    x.addProperty("nom", "✨ " + str(a, "nom", str(l, "aura", "")));
+                    x.addProperty("icone", str(a, "icone", "minecraft:firework_star"));
+                } else if (l.has("kit")) {
+                    x.addProperty("nom", "Kit « " + str(l, "kit", "") + " »");
+                    x.addProperty("icone", "minecraft:chest");
+                } else {
+                    String item = str(l, "item", "minecraft:barrier");
+                    int min = l.has("min") ? l.get("min").getAsInt() : 1, max = l.has("max") ? l.get("max").getAsInt() : min;
+                    x.addProperty("objet", item);
+                    x.addProperty("quantite", min == max ? (min > 1 ? "×" + min : "") : "×" + min + "-" + max);
+                    x.addProperty("icone", item);
+                }
+                double pct = total > 0 ? poids * 100 / total : 0;
+                x.addProperty("pct", (pct < 1 ? String.format("%.2f", pct) : String.format("%.1f", pct)).replace('.', ',') + " %");
+                x.addProperty("poids", poids);
+                lots.add(x);
+            }
+            lots.sort((a, c) -> Double.compare(c.get("poids").getAsDouble(), a.get("poids").getAsDouble()));
+            JsonArray la = new JsonArray();
+            lots.forEach(la::add);
+            o.add("lots", la);
+            liste.add(o);
+        }
+        out.add("boxes", liste);
+        return out.toString();
+    }
+
+    static boolean boxExiste(MinecraftServer s, String type) { return obj(pmc(s), "boxes").has(type); }
+
     /** Objets « clé de box » à donner (commande give), par type de box. */
     static JsonObject clesGive(MinecraftServer s) { return obj(pmc(s), "clesGive"); }
 

@@ -41,7 +41,7 @@ public class MenuScreen extends Screen {
         bouton("✨ Cosmétiques", ChatFormatting.AQUA, "Auras, ailes, capes, chapeaux, familiers, traînées", b -> Outils.demander("ouvrir", "cosmetiques"));
         bouton("🎒 Kits" + (kits > 0 ? " (" + kits + ")" : ""), ChatFormatting.GOLD, kits > 0 ? kits + " kit(s) à prendre !" : "Tes kits gratuits et ceux de ton grade", b -> Outils.demander("kits", "kits"));
         bouton("📜 Quêtes du jour", ChatFormatting.GREEN, "3 objectifs par jour = des clés gratuites", b -> Outils.demander("quetes", null));
-        bouton("📦 Les box", ChatFormatting.YELLOW, "Voir les lots et lancer un tirage", b -> cmd("boxes"));
+        bouton("📦 Les box", ChatFormatting.YELLOW, "Voir les chances et ouvrir une box", b -> Outils.demander("boxes", "boxes"));
         StringBuilder detail = new StringBuilder();
         for (JsonElement e : Outils.a(d, "cles")) {
             JsonObject c = e.getAsJsonObject();

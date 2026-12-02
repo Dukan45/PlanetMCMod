@@ -108,6 +108,11 @@ public final class Serveur {
         infos.addProperty("couleurGrade", g.has("couleur") ? g.get("couleur").getAsString() : "gray");
         infos.addProperty("cles", cles);
         infos.addProperty("kits", kits);
+        String nomServeur = "PlanetMC";
+        JsonObject r = reseau(p.server);
+        if (r.has("serveurs")) for (JsonElement e : r.getAsJsonArray("serveurs"))
+            if (e.getAsJsonObject().get("port").getAsInt() == p.server.getPort()) nomServeur = e.getAsJsonObject().get("nom").getAsString();
+        infos.addProperty("serveur", nomServeur);
         Scoreboard sb = p.server.getScoreboard();
         Objective argent = sb.getObjective("pmc_argent");
         if (argent != null && sb.getPlayerScoreInfo(p, argent) != null) {
@@ -154,6 +159,15 @@ public final class Serveur {
         if (action.startsWith("emote:")) { emote(p, action.substring(6)); return; }
         if (action.equals("serveurs")) { ecran(p, "serveurs", serveursJson(p.server)); return; }
         if (action.equals("profil")) { ecran(p, "profil", profilJson(p)); return; }
+        if (action.equals("boxes")) { ecran(p, "boxes", Donnees.boxesJson(p)); return; }
+        if (action.startsWith("ouvrir_box:")) {
+            String t = action.substring(11);
+            if (!t.matches("[a-z0-9_]{1,24}") || !Donnees.boxExiste(p.server, t)) return;
+            // même chemin qu'un clic sur le coffre de la box : la fonction du datapack retire la clé et lance la roulette
+            p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),
+                "execute as " + p.getGameProfile().getName() + " at @s run function planetmc:ouvrir_" + t);
+            return;
+        }
         if (action.equals("quetes")) { ecran(p, "quetes", Quetes.json(p)); return; }
         if (action.startsWith("quete:") && action.substring(6).matches("[0-2]")) { Quetes.recuperer(p, Integer.parseInt(action.substring(6))); ecran(p, "quetes", Quetes.json(p)); return; }
         if (action.equals("signaler")) { ecran(p, "signaler", signalerJson(p)); return; }

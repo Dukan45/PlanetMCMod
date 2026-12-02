@@ -22,6 +22,15 @@ neoForge {
     }
 }
 
+repositories {
+    maven { url = 'https://maven.architectury.dev/' }
+}
+
+dependencies {
+    // seulement pour compiler la protection anti-crash d'Architectury (ArchitecturyGardeMixin) ; pas incluse dans le mod
+    compileOnly('dev.architectury:architectury-neoforge:13.0.11') { transitive = false }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }

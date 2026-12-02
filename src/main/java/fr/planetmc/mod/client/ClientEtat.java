@@ -50,6 +50,7 @@ public final class ClientEtat {
 
     public static void infos(Reseau.Infos i) {
         try { infos = JsonParser.parseString(i.json()).getAsJsonObject(); } catch (Exception ignored) { }
+        if (infos != null && infos.has("serveur")) DiscordRpc.maj(infos.get("serveur").getAsString());
     }
 
     public static JsonObject infos() { return infos; }
@@ -71,6 +72,7 @@ public final class ClientEtat {
             case "profil" -> mc.setScreen(new ProfilScreen(d));
             case "quetes" -> mc.setScreen(new QuetesScreen(d));
             case "signaler" -> mc.setScreen(new SignalerScreen(d));
+            case "boxes" -> mc.setScreen(new BoxesScreen(d));
             default -> { }
         }
     }
@@ -91,7 +93,7 @@ public final class ClientEtat {
     }
 
     /** Déconnexion : on oublie tout. */
-    public static void vider() { portes = new HashMap<>(); emotes.clear(); infos = null; }
+    public static void vider() { portes = new HashMap<>(); emotes.clear(); infos = null; DiscordRpc.maj(null); }
 
     private ClientEtat() {}
 }

@@ -12,6 +12,9 @@ Cosmétiques 3D (ailes, halo) et menus du réseau PlanetMC.
 Facultatif : les joueurs sans le mod peuvent toujours se connecter aux serveurs.
 '''
 
+[[mixins]]
+config = "planetmc.mixins.json"
+
 [[dependencies.planetmc]]
 modId = "neoforge"
 type = "required"
