@@ -206,6 +206,7 @@ final class Boxes {
         ServerPlayer p = s.getPlayerList().getPlayer(r.joueur);
         String nom = p == null ? "" : p.getGameProfile().getName();
         String couleur = Jeu.txt(b, "couleur");
+        Jeu.LOG.info("[PlanetMC] Tirage {} : {} gagne {} ({})", r.box, nom.isEmpty() ? "joueur déconnecté" : nom, prix.getCount() + " × " + Jeu.txt(lot, "nom"), Jeu.txt(lot, "type"));
         switch (Jeu.txt(lot, "type")) {
             case "kit" -> {
                 if (p == null) return;

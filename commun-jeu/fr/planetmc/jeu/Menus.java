@@ -149,9 +149,24 @@ final class Menus {
                 Jeu.serveur(s, "kit give " + nomJ + " " + Jeu.txt(gagne, "kit"));
                 Txt.dit(p, Txt.l(Txt.g("🎉 Tu as gagné le kit ", "gold"), Txt.t(Jeu.txt(gagne, "kit"), "yellow"), Txt.t(" !", "gold")));
             } else {
-                Jeu.serveur(s, "give " + nomJ + " " + Jeu.txt(gagne, "item") + " " + qte);
+                // directement dans l'inventaire (au sol s'il est plein) : le lot ne peut pas se perdre
+                int reste = qte;
+                try {
+                    while (reste > 0) {
+                        ItemStack st = Gui.M().objet(s, Jeu.txt(gagne, "item"), 1);
+                        int n = Math.min(reste, st.getMaxStackSize());
+                        st.setCount(n);
+                        reste -= n;
+                        if (!p.getInventory().add(st)) p.drop(st, false);
+                    }
+                } catch (Exception e) {
+                    Jeu.LOG.warn("[PlanetMC] Lot {} : {} ; remis par /give", Jeu.txt(gagne, "item"), e.toString());
+                    if (reste > 0) Jeu.serveur(s, "give " + nomJ + " " + Jeu.txt(gagne, "item") + " " + reste);
+                }
+                p.containerMenu.broadcastChanges();
                 Txt.dit(p, Txt.l(Txt.g("🎉 Tu as gagné : ", "gold"), Txt.t(nomLot(gagne) + " ×" + qte, "yellow")));
             }
+            Jeu.LOG.info("[PlanetMC] Tirage {} : {} gagne {}", type, nomJ, gagne.has("item") ? qte + " × " + Jeu.txt(gagne, "item") : nomLot(gagne));
             if (Jeu.oui(box, "annonce")) {
                 String c = Jeu.txt(box, "couleur");
                 Txt.tous(s, Txt.l(Txt.t("🌟 ", c), Txt.t(nomJ, "yellow"), Txt.t(" a gagné ", c), Txt.t(nomLot(gagne) + (gagne.has("item") ? " ×" + qte : ""), "gold"),
