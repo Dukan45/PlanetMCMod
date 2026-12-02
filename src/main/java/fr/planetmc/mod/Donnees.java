@@ -243,6 +243,7 @@ public final class Donnees {
         }
         out.addProperty("kitsDispo", dispo);
         out.addProperty("staff", Serveur.estStaff(p));
+        out.addProperty("fondateur", Serveur.estFondateur(p));
         out.addProperty("donnees", d.size() > 0);
         return out.toString();
     }

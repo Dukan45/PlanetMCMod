@@ -73,6 +73,8 @@ public class MenuScreen extends Screen {
             new T("Signaler", Items.REDSTONE_TORCH, 0xFF5555, "Signaler un joueur à l'équipe", () -> Outils.demander("signaler", null), 0)));
         if (Outils.b(d, "staff"))
             commu.add(new T("Modération", Items.NETHERITE_SWORD, 0xFF5555, "Joueurs en ligne, sanctions, signalements", () -> Outils.demander("moderation", "moderation"), 0));
+        if (Outils.b(d, "fondateur"))
+            commu.add(new T("Fondateur", Items.COMMAND_BLOCK, 0xFF4444, "Warps, spawn, météo, mode de jeu… (toi seul)", () -> minecraft.setScreen(new AdminScreen(this)), 0));
         sections.add(new Object[] { "💬 Communauté", 0x8C9EFF, commu });
 
         // fiche à gauche, tuiles à droite

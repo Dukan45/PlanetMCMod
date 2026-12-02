@@ -134,6 +134,30 @@ public final class Serveur {
 
     static boolean estStaff(ServerPlayer p) { return p.hasPermissions(2) || p.getTags().contains("pmc_staff"); }
 
+    /** Outils du fondateur : grade Fondateur (tag pmc_g_fondateur posé par le panneau) ET opérateur. */
+    static boolean estFondateur(ServerPlayer p) { return p.hasPermissions(2) && p.getTags().contains("pmc_g_fondateur"); }
+
+    private static final Pattern NOM_WARP = Pattern.compile("[A-Za-z0-9_-]{1,32}");
+    private static final Map<String, String> ADMIN = Map.ofEntries(
+        Map.entry("spawn_monde", "setworldspawn ~ ~ ~"), Map.entry("spawn_perso", "spawnpoint @s ~ ~ ~"),
+        Map.entry("jour", "time set day"), Map.entry("nuit", "time set night"),
+        Map.entry("soleil", "weather clear"), Map.entry("pluie", "weather rain"),
+        Map.entry("creatif", "gamemode creative"), Map.entry("survie", "gamemode survival"), Map.entry("spectateur", "gamemode spectator"),
+        Map.entry("vol", "fly"), Map.entry("dieu", "god"), Map.entry("soigner", "heal"), Map.entry("nourrir", "feed"),
+        Map.entry("warps", "listwarps"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
+
+    /** admin:<outil> ou admin:setwarp|delwarp|warp:<nom> — revérifié ici, quel que soit le client. */
+    private static void admin(ServerPlayer p, String a) {
+        if (!estFondateur(p)) return;
+        String[] x = a.split(":", 2);
+        if (x.length == 2 && Set.of("setwarp", "delwarp", "warp").contains(x[0])) {
+            if (NOM_WARP.matcher(x[1]).matches()) commande(p, x[0] + " " + x[1]);
+            return;
+        }
+        String c = ADMIN.get(a);
+        if (c != null) commande(p, c);
+    }
+
     /** Lance une commande comme si le joueur l'avait tapée (les permissions du joueur s'appliquent). */
     private static void commande(ServerPlayer p, String cmd) {
         p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), cmd);
@@ -178,6 +202,7 @@ public final class Serveur {
         }
         if (action.equals("signalements_vider")) { if (estStaff(p)) { commande(p, "moderation signalements vider"); ecran(p, "moderation", moderationJson(p)); } return; }
         if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
+        if (action.startsWith("admin:")) { admin(p, action.substring(6)); return; }
         if (action.equals("moderation") || action.equals("prisonici") || action.startsWith("mod:")) { moderation(p, action); return; }
         cosmetiques(p, action);
     }
