@@ -73,6 +73,7 @@ public class MenuScreen extends Screen {
             new T("Émotes", Items.NOTE_BLOCK, 0xFF77DD, "Saluer, dire GG… (touche Y)", () -> minecraft.setScreen(new EmotesScreen()), 0),
             new T("Boutique", Items.EMERALD, 0x55FF88, "Grades et cosmétiques", () -> cmd("boutique"), 0)) });
         List<T> commu = new ArrayList<>(List.of(
+            new T("Amis", Items.SUNFLOWER, 0x55FF88, "Tes amis sur tout le réseau, reliés à Discord", () -> Outils.demander("amis", "amis"), 0),
             new T("Discord", Items.BELL, 0x8C9EFF, "Rejoindre la communauté", () -> cmd("discord"), 0),
             new T("Le site", Items.FILLED_MAP, 0x55E0FF, "planetmc.fr", () -> cmd("site"), 0),
             new T("Règlement", Items.BOOK, 0xDDDDDD, "Le résumé des règles", () -> cmd("regles"), 0),

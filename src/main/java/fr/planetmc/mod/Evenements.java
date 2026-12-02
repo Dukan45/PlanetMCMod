@@ -174,7 +174,7 @@ public final class Evenements {
             }
         }
         // ligne lue par le panneau (annonce Discord)
-        PlanetMC.LOGGER.info("[PMC-ANNONCE] {} {}", nom(type), quand);
+        if (minutes >= 10 || minutes == 1) Amis.annonceDiscord(s, nom(type), "Commence " + quand + " sur **" + Serveur.nomServeur(s) + "** ! Connecte-toi et tape `/evenement` pour rejoindre l'arène.");
     }
 
     // ------------------------------------------------------------------ boucle (chaque seconde)
@@ -222,7 +222,7 @@ public final class Evenements {
         finMs = System.currentTimeMillis() + 30_000;
         if (barre != null) { barre.removeAllPlayers(); barre = null; }
         s.getPlayerList().broadcastSystemMessage(Component.literal(message).withStyle(ChatFormatting.GOLD), false);
-        PlanetMC.LOGGER.info("[PMC-ANNONCE] {}", message);
+        Amis.annonceDiscord(s, "Événement terminé", message);
         ServerLevel a = s.getLevel(ARENE);
         if (a != null) for (ServerPlayer p : a.players()) p.sendSystemMessage(Component.literal("Retour automatique dans 30 secondes (ou /evenement quitter).").withStyle(ChatFormatting.GRAY));
     }

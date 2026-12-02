@@ -419,6 +419,7 @@ public final class Progression {
     static void connexion(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Joueurs.charger(p);
+        Amis.connexion(p);
         JsonObject st = Joueurs.sous(Joueurs.de(p), "stats");
         if (Joueurs.nb(st, "dernierJour") != aujourdhui()) {
             st.addProperty("dernierJour", aujourdhui());

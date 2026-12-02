@@ -76,6 +76,7 @@ public final class ClientEtat {
             case "cadeau" -> mc.setScreen(new CadeauScreen(d));
             case "succes" -> mc.setScreen(new SuccesScreen(d));
             case "pass" -> mc.setScreen(new PassScreen(d));
+            case "amis" -> mc.setScreen(new AmisScreen(d));
             default -> { }
         }
     }

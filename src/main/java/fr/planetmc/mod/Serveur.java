@@ -90,6 +90,7 @@ public final class Serveur {
         if (cinq) for (ServerPlayer p : serveur.getPlayerList().getPlayers()) boxesOuvertes(p);
         if (compteur % 1200 == 0) Progression.minute(serveur);
         Evenements.seconde(serveur);
+        Amis.seconde(serveur);
         if (cinq) {
             DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
             for (UUID u : new ArrayList<>(DERNIERE_EMOTE.keySet())) if (serveur.getPlayerList().getPlayer(u) == null) { DERNIERE_EMOTE.remove(u); Quetes.oublier(u); }
@@ -132,6 +133,14 @@ public final class Serveur {
     }
 
     private static final Map<UUID, Integer> CLES_VUES = new HashMap<>();
+
+    /** Nom de ce serveur dans la liste du réseau (écrite par le panneau). */
+    static String nomServeur(MinecraftServer s) {
+        JsonObject r = reseau(s);
+        if (r.has("serveurs")) for (JsonElement e : r.getAsJsonArray("serveurs"))
+            if (e.getAsJsonObject().get("port").getAsInt() == s.getPort()) return e.getAsJsonObject().get("nom").getAsString();
+        return "PlanetMC";
+    }
 
     /** Box ouvertes : des clés ont disparu de l'inventaire pendant qu'une roulette tourne près du joueur. */
     private static void boxesOuvertes(ServerPlayer p) {
@@ -223,6 +232,20 @@ public final class Serveur {
         }
         if (action.equals("signalements_vider")) { if (estStaff(p)) { commande(p, "moderation signalements vider"); ecran(p, "moderation", moderationJson(p)); } return; }
         if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
+        if (action.equals("amis")) { ecran(p, "amis", Amis.json(p, null)); return; }
+        if (action.equals("discord_lier")) { Amis.codeDiscord(p); return; }
+        if (action.matches("amis_(ajouter|accepter|refuser|retirer|rejoindre):[A-Za-z0-9_]{1,16}")) {
+            String[] x = action.substring(5).split(":");
+            switch (x[0]) {
+                case "ajouter" -> Amis.ajouter(p, x[1]);
+                case "accepter" -> Amis.accepter(p, x[1]);
+                case "refuser" -> Amis.retirer(p, x[1], "refus");
+                case "retirer" -> Amis.retirer(p, x[1], "retrait");
+                default -> { Amis.rejoindre(p, x[1]); return; }
+            }
+            ecran(p, "amis", Amis.json(p, null));
+            return;
+        }
         if (action.equals("evenement")) { Evenements.rejoindre(p); return; }
         if (action.equals("evenement_quitter")) { if (p.level().dimension() == Evenements.ARENE) Evenements.retour(p); return; }
         if (action.equals("cadeau")) { ecran(p, "cadeau", Progression.cadeauJson(p)); return; }
@@ -306,7 +329,7 @@ public final class Serveur {
         return r.toString();
     }
 
-    private static void aller(ServerPlayer p, String portTexte) {
+    static void aller(ServerPlayer p, String portTexte) {
         if (!portTexte.matches("\\d{2,5}")) return;
         int port = Integer.parseInt(portTexte);
         JsonObject r = reseau(p.server);
