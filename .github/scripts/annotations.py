@@ -4,7 +4,7 @@ import re, sys
 lignes = open(sys.argv[1], encoding='utf8', errors='replace').read().splitlines()
 vues = 0
 for i, l in enumerate(lignes):
-    m = re.search(r'(src/main/[^\s:]+\.java):(\d+): error: (.*)', l)
+    m = re.search(r'([^\s:]+\.java):(\d+): error: (.*)', l)
     if m:
         suite = ' | '.join(x.strip() for x in lignes[i + 1:i + 4] if x.strip())
         msg = (m.group(3) + ' | ' + suite).replace('%', '%25')

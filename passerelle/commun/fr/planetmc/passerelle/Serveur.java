@@ -20,7 +20,7 @@ final class Serveur {
     static String nomServeur(MinecraftServer s) { return Donnees.nomServeur(s); }
 
     static void aller(ServerPlayer p, String portTexte) {
-        if (!portTexte.matches("\d{2,5}")) return;
+        if (!portTexte.matches("[0-9]{2,5}")) return;
         int port = Integer.parseInt(portTexte);
         JsonObject sv = Donnees.serveur(p.server, port);
         String hote = Joueurs.txt(Donnees.panneau(p.server), "hote");
