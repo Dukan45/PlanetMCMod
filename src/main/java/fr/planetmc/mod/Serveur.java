@@ -89,6 +89,7 @@ public final class Serveur {
             Quetes.seconde(p, compteur, compteur % 400 == 0 ? Donnees.profil(serveur, p.getGameProfile().getName()) : null);
         if (cinq) for (ServerPlayer p : serveur.getPlayerList().getPlayers()) boxesOuvertes(p);
         if (compteur % 1200 == 0) Progression.minute(serveur);
+        Evenements.seconde(serveur);
         if (cinq) {
             DERNIER.keySet().removeIf(u -> serveur.getPlayerList().getPlayer(u) == null);
             for (UUID u : new ArrayList<>(DERNIERE_EMOTE.keySet())) if (serveur.getPlayerList().getPlayer(u) == null) { DERNIERE_EMOTE.remove(u); Quetes.oublier(u); }
@@ -160,7 +161,7 @@ public final class Serveur {
         Map.entry("soleil", "weather clear"), Map.entry("pluie", "weather rain"),
         Map.entry("creatif", "gamemode creative"), Map.entry("survie", "gamemode survival"), Map.entry("spectateur", "gamemode spectator"),
         Map.entry("vol", "fly"), Map.entry("dieu", "god"), Map.entry("soigner", "heal"), Map.entry("nourrir", "feed"),
-        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
+        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("evt_boss", "evenement lancer boss 1"), Map.entry("evt_drop", "evenement lancer drop 1"), Map.entry("evt_stop", "evenement arreter"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
 
     /** admin:<outil> ou admin:setwarp|delwarp|warp:<nom> — revérifié ici, quel que soit le client. */
     private static void admin(ServerPlayer p, String a) {
@@ -222,6 +223,8 @@ public final class Serveur {
         }
         if (action.equals("signalements_vider")) { if (estStaff(p)) { commande(p, "moderation signalements vider"); ecran(p, "moderation", moderationJson(p)); } return; }
         if (action.startsWith("aller:")) { aller(p, action.substring(6)); return; }
+        if (action.equals("evenement")) { Evenements.rejoindre(p); return; }
+        if (action.equals("evenement_quitter")) { if (p.level().dimension() == Evenements.ARENE) Evenements.retour(p); return; }
         if (action.equals("cadeau")) { ecran(p, "cadeau", Progression.cadeauJson(p)); return; }
         if (action.equals("cadeau_prendre")) { Progression.prendreCadeau(p); ecran(p, "cadeau", Progression.cadeauJson(p)); return; }
         if (action.equals("succes")) { ecran(p, "succes", Progression.succesJson(p)); return; }

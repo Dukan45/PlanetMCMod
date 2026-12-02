@@ -94,6 +94,7 @@ public class AdminScreen extends Screen {
         b("Invincible on/off", ChatFormatting.GOLD, "Mode dieu (FTB Essentials)", 0, y, 1, x -> envoyer("dieu"));
         b("Soigner", ChatFormatting.RED, null, 1, y, 1, x -> envoyer("soigner"));
         b("Nourrir", ChatFormatting.GOLD, null, 2, y, 1, x -> envoyer("nourrir"));
+        b("⛔ Arrêter l'évén.", ChatFormatting.RED, "Arrête l'événement en cours et ramène tout le monde", 3, y, 1, x -> envoyer("evt_stop"));
         y += H + E + 3;
 
         titres.add(new Object[] { "🌤 Monde et serveur", y }); y += 11;
@@ -104,7 +105,9 @@ public class AdminScreen extends Screen {
         y += H + E;
         b("Sauvegarder le monde", ChatFormatting.GREEN, null, 0, y, 1, x -> envoyer("sauver"));
         b("Recharger les scripts", ChatFormatting.YELLOW, "/reload : datapacks et scripts KubeJS (petit lag)", 1, y, 1, x -> envoyer("recharger"));
-        b("← Retour", ChatFormatting.WHITE, null, 3, y, 1, x -> minecraft.setScreen(parent));
+        b("☄ Boss dans 1 min", ChatFormatting.LIGHT_PURPLE, "Lance l'événement boss (annonce + arène)", 2, y, 1, x -> envoyer("evt_boss"));
+        b("🎁 Pluie dans 1 min", ChatFormatting.GOLD, "Lance une pluie de cadeaux dans l'arène", 3, y, 1, x -> envoyer("evt_drop"));
+        addRenderableWidget(Button.builder(Component.literal("← Retour"), x -> minecraft.setScreen(parent)).bounds(width - 64, 4, 60, 16).build());
     }
 
     @Override

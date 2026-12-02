@@ -249,6 +249,8 @@ public final class Donnees {
         out.addProperty("cadeau", Progression.cadeauDispo(p));
         out.addProperty("passPrendre", Progression.aPrendre(p));
         out.addProperty("palier", Progression.palier(p));
+        out.addProperty("evenement", Evenements.enCoursTexte());
+        out.addProperty("dansArene", p.level().dimension() == Evenements.ARENE);
         out.addProperty("donnees", d.size() > 0);
         return out.toString();
     }

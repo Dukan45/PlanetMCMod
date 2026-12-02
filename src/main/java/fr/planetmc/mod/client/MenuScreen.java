@@ -53,7 +53,10 @@ public class MenuScreen extends Screen {
         List<Object[]> sections = new ArrayList<>();
         sections.add(new Object[] { "🚀 Jouer", 0x55E0FF, List.of(
             new T("Serveurs", Items.ENDER_EYE, 0x55E0FF, "Changer de serveur PlanetMC", () -> Outils.demander("serveurs", null), 0),
-            new T("Lobby", Items.COMPASS, 0x55E0FF, "Retour au lobby", () -> cmd("lobby"), 0),
+            Outils.b(d, "dansArene") ? new T("Quitter l'arène", Items.OAK_DOOR, 0xFF5555, "Revenir là où tu étais", () -> { onClose(); Outils.demander("evenement_quitter", "evenement quitter"); }, 0)
+                : !Outils.s(d, "evenement").isEmpty() ? new T("Événement", Items.WITHER_SKELETON_SKULL, 0xFF77DD, Outils.s(d, "evenement") + "
+Clique pour rejoindre l'arène", () -> { onClose(); Outils.demander("evenement", "evenement"); }, 1)
+                : new T("Lobby", Items.COMPASS, 0x55E0FF, "Retour au lobby", () -> cmd("lobby"), 0),
             new T("Quêtes", Items.WRITABLE_BOOK, 0x55FF88, "3 objectifs par jour = des clés gratuites", () -> Outils.demander("quetes", null), 0),
             new T("Kits", Items.CHEST, 0xFFAA33, kits > 0 ? kits + " kit(s) à prendre !" : "Tes kits gratuits et ceux de ton grade", () -> Outils.demander("kits", "kits"), kits)) });
         boolean cadeau = Outils.b(d, "cadeau");
