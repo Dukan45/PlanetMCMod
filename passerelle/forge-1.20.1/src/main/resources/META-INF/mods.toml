@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "Tous droits réservés"
+
+[[mods]]
+modId = "planetmc_passerelle"
+version = "1.0.0"
+displayName = "PlanetMC Passerelle"
+authors = "PlanetMC"
+displayTest = "IGNORE_ALL_VERSION"
+description = '''
+Réseau PlanetMC côté serveur : cadeau du jour, succès et titres, pass de saison, amis reliés à Discord.
+Rien à installer pour les joueurs.
+'''
+
+[[dependencies.planetmc_passerelle]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.planetmc_passerelle]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "SERVER"

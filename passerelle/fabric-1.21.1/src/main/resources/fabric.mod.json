@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "planetmc_passerelle",
+  "version": "${version}",
+  "name": "PlanetMC Passerelle",
+  "description": "Réseau PlanetMC côté serveur : cadeau du jour, succès et titres, pass de saison, amis reliés à Discord. Rien à installer pour les joueurs.",
+  "authors": ["PlanetMC"],
+  "license": "Tous droits réservés",
+  "environment": "*",
+  "entrypoints": { "main": ["fr.planetmc.passerelle.fabric.PasserelleFabric"] },
+  "mixins": ["planetmc_passerelle.mixins.json"],
+  "depends": { "fabricloader": ">=0.16", "minecraft": "~1.21.1", "fabric-api": "*" }
+}

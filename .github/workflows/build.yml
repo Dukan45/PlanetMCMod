@@ -36,3 +36,53 @@ jobs:
         with:
           name: planetmc-mod
           path: build/libs/*.jar
+
+  passerelle-forge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - name: Compiler la passerelle Forge 1.20.1
+        working-directory: passerelle/forge-1.20.1
+        run: |
+          set +e
+          gradle build --no-daemon --stacktrace 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          python3 ../../.github/scripts/annotations.py build.log
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: planetmc-passerelle-forge-1.20.1
+          path: passerelle/forge-1.20.1/build/libs/*.jar
+
+  passerelle-fabric:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compiler la passerelle Fabric 1.21.1
+        working-directory: passerelle/fabric-1.21.1
+        run: |
+          set +e
+          gradle build --no-daemon --stacktrace 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          python3 ../../.github/scripts/annotations.py build.log
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: planetmc-passerelle-fabric-1.21.1
+          path: passerelle/fabric-1.21.1/build/libs/*.jar
