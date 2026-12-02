@@ -152,13 +152,14 @@ final class Gui {
     }
     static void bouton2(MinecraftServer s, Ecran g, int x, int y, String id, JsonObject nom, List<?> lore, Runnable gauche) { bouton2(s, g, x, y, id, nom, lore, gauche, null, false); }
 
-    /** Titre d'un écran dessiné : un caractère de la police « planetmc:menu » dessine tout l'écran par-dessus le coffre. */
+    /** Titre d'un écran dessiné : un caractère de la police « planetmc:menu » dessine tout l'écran par-dessus le coffre
+     * (précédé d'une espace de -8 px, car le titre commence 8 px après le bord de la fenêtre). */
     static Component titreEcran(MinecraftServer s, String nom) {
         int cp = switch (nom) {
             case "principal" -> 0xE010; case "cosmetiques" -> 0xE011; case "boxes" -> 0xE012; case "roulette" -> 0xE013;
             case "apercu_3" -> 0xE014; case "apercu_4" -> 0xE015; case "apercu_5" -> 0xE016; default -> 0xE017;
         };
-        JsonObject o = Txt.t("", null), x = Txt.t(new String(Character.toChars(cp)), "white");
+        JsonObject o = Txt.t("", null), x = Txt.t("\uF801" + new String(Character.toChars(cp)), "white");   // espace de -8 px : l'image part du bord gauche de la fenêtre
         x.addProperty("font", "planetmc:menu");
         com.google.gson.JsonArray ex = new com.google.gson.JsonArray();
         ex.add(x);
