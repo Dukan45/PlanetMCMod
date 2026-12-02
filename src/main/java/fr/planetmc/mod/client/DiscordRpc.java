@@ -75,7 +75,7 @@ public final class DiscordRpc {
         if (serveur != null) a.addProperty("state", serveur);
         ts.addProperty("start", DEBUT);
         a.add("timestamps", ts);
-        assets.addProperty("large_image", "planetmc");
+        assets.addProperty("large_image", "logo");
         assets.addProperty("large_text", "PlanetMC");
         a.add("assets", assets);
         JsonArray boutons = new JsonArray();
