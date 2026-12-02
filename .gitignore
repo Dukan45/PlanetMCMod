@@ -6,3 +6,7 @@ out/
 .idea/
 jars-a-installer/
 voix-fr/
+appli-android/.gradle/
+appli-android/build/
+appli-android/app/build/
+appli-android/local.properties

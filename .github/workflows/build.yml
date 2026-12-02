@@ -86,3 +86,30 @@ jobs:
         with:
           name: planetmc-passerelle-fabric-1.21.1
           path: passerelle/fabric-1.21.1/build/libs/*.jar
+
+  appli-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Compiler l'appli Android (APK)
+        working-directory: appli-android
+        run: |
+          set +e
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          python3 ../.github/scripts/annotations.py build.log
+          exit $code
+      - name: Renommer l'APK
+        run: cp appli-android/app/build/outputs/apk/release/app-release.apk PlanetMC-panneau.apk
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: planetmc-appli-android
+          path: PlanetMC-panneau.apk
