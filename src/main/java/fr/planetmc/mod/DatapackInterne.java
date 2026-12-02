@@ -65,20 +65,25 @@ public final class DatapackInterne {
         catch (Exception e) { return null; }
     }
 
-    static void demarrage(ServerStartedEvent e) { charger(e.getServer()); }
+    static void demarrage(ServerStartedEvent e) { chargerSansRisque(e.getServer()); }
+
+    /** Un problème ici ne doit jamais faire planter le serveur : on l'écrit dans le journal et on continue. */
+    private static void chargerSansRisque(MinecraftServer s) {
+        try { charger(s); } catch (Throwable t) { version = lireVersion(s); PlanetMC.LOGGER.error("[PlanetMC] Chargement des fonctions du panneau impossible", t); }
+    }
 
     static void tick(ServerTickEvent.Post e) {
         if (++compteur % 40 != 0) return;   // toutes les 2 secondes
         MinecraftServer s = e.getServer();
-        if (!Objects.equals(lireVersion(s), version)) charger(s);
+        if (!Objects.equals(lireVersion(s), version)) chargerSansRisque(s);
     }
 
     /** Après un /reload (fait à la main), Minecraft recrée sa liste de fonctions : on y remet les nôtres. */
     static void apresReload(OnDatapackSyncEvent e) {
         if (e.getPlayer() != null || MIENNES.isEmpty()) return;
         MinecraftServer s = e.getPlayerList().getServer();
-        injecter(s, Map.of());
-        executerLoad(s);
+        try { injecter(s, Map.of()); executerLoad(s); }
+        catch (Throwable t) { PlanetMC.LOGGER.error("[PlanetMC] Fonctions du panneau non remises après /reload", t); }
     }
 
     /** (Re)lit les fichiers du panneau, les compile et les rend disponibles comme des fonctions de datapack. */
@@ -168,8 +173,11 @@ public final class DatapackInterne {
                 return 1;
             })))
             .then(Commands.literal("recharger").executes(ctx -> {
-                int n = charger(ctx.getSource().getServer());
-                ctx.getSource().sendSuccess(() -> Component.literal("PlanetMC : " + n + " fonctions rechargées (sans /reload)."), true);
+                int n;
+                try { n = charger(ctx.getSource().getServer()); }
+                catch (Throwable t) { PlanetMC.LOGGER.error("[PlanetMC] Rechargement impossible", t); ctx.getSource().sendFailure(Component.literal("PlanetMC : rechargement impossible (voir le journal).")); return 0; }
+                final int total = n;
+                ctx.getSource().sendSuccess(() -> Component.literal("PlanetMC : " + total + " fonctions rechargées (sans /reload)."), true);
                 return n;
             })));
     }
@@ -205,13 +213,21 @@ public final class DatapackInterne {
     }
 
     static void clicDroit(PlayerInteractEvent.EntityInteract e) {
+        try { clicDroit0(e); } catch (Throwable t) { PlanetMC.LOGGER.warn("[PlanetMC] Clic sur une box : {}", t.toString()); }
+    }
+
+    static void clicGauche(AttackEntityEvent e) {
+        try { clicGauche0(e); } catch (Throwable t) { PlanetMC.LOGGER.warn("[PlanetMC] Clic sur une box : {}", t.toString()); }
+    }
+
+    private static void clicDroit0(PlayerInteractEvent.EntityInteract e) {
         if (e.getLevel().isClientSide() || e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         String t = typeBox(e.getTarget());
         if (t == null || !t.matches("[a-z0-9_]{1,24}")) return;
         if (lancer(p, "ouvrir_" + t)) { e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true); }
     }
 
-    static void clicGauche(AttackEntityEvent e) {
+    private static void clicGauche0(AttackEntityEvent e) {
         if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof ServerPlayer p)) return;
         String t = typeBox(e.getTarget());
         if (t == null || !t.matches("[a-z0-9_]{1,24}")) return;
