@@ -104,9 +104,11 @@ public class AdminScreen extends Screen {
         b("Pluie", ChatFormatting.GRAY, null, 3, y, 1, x -> envoyer("pluie"));
         y += H + E;
         b("Sauvegarder le monde", ChatFormatting.GREEN, null, 0, y, 1, x -> envoyer("sauver"));
-        b("Recharger les scripts", ChatFormatting.YELLOW, "/reload : datapacks et scripts KubeJS (petit lag)", 1, y, 1, x -> envoyer("recharger"));
+        b("Relire les données", ChatFormatting.YELLOW, "Relit les données du jeu PlanetMC écrites par le panneau (sans /reload)", 1, y, 1, x -> envoyer("recharger"));
         b("☄ Boss dans 1 min", ChatFormatting.LIGHT_PURPLE, "Lance l'événement boss (annonce + arène)", 2, y, 1, x -> envoyer("evt_boss"));
         b("🎁 Pluie dans 1 min", ChatFormatting.GOLD, "Lance une pluie de cadeaux dans l'arène", 3, y, 1, x -> envoyer("evt_drop"));
+        y += H + E;
+        b("✨ Enchanter l'objet en main", ChatFormatting.LIGHT_PURPLE, "Tous les enchantements, niveau 1 à 255, même incompatibles (comme NEI)", 0, y, 2, x -> Outils.demander("enchants", null));
         addRenderableWidget(Button.builder(Component.literal("← Retour"), x -> minecraft.setScreen(parent)).bounds(width - 64, 4, 60, 16).build());
     }
 

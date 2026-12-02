@@ -262,6 +262,8 @@ public final class Serveur {
             ecran(p, "pass", Progression.passJson(p));
             return;
         }
+        if (action.equals("enchants")) { if (estFondateur(p)) ecran(p, "enchants", Enchants.json(p)); return; }
+        if (action.startsWith("enchanter:")) { if (estFondateur(p)) { Enchants.appliquer(p, action.substring(10)); ecran(p, "enchants", Enchants.json(p)); } return; }
         if (action.startsWith("admin:")) { admin(p, action.substring(6)); return; }
         if (action.equals("moderation") || action.equals("prisonici") || action.startsWith("mod:")) { moderation(p, action); return; }
         cosmetiques(p, action);
