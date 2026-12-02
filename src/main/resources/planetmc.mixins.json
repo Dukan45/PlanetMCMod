@@ -3,6 +3,13 @@
   "minVersion": "0.8",
   "package": "fr.planetmc.mod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ArchitecturyGardeMixin"],
-  "injectors": { "defaultRequire": 0 }
+  "mixins": [
+    "ArchitecturyGardeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "client": [
+    "SonEchoMixin"
+  ]
 }
