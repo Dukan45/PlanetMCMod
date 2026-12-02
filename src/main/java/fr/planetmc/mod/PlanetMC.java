@@ -32,5 +32,12 @@ public class PlanetMC {
         NeoForge.EVENT_BUS.addListener(Progression::deconnexion);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nom);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Progression::nomTab);
+        // fonctions du panneau chargées à chaud (remplace le datapack : plus de /reload)
+        NeoForge.EVENT_BUS.addListener(DatapackInterne::demarrage);
+        NeoForge.EVENT_BUS.addListener(DatapackInterne::tick);
+        NeoForge.EVENT_BUS.addListener(DatapackInterne::apresReload);
+        NeoForge.EVENT_BUS.addListener(DatapackInterne::clicDroit);
+        NeoForge.EVENT_BUS.addListener(DatapackInterne::clicGauche);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> DatapackInterne.commandes(e.getDispatcher()));
     }
 }

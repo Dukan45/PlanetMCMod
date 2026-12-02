@@ -170,7 +170,7 @@ public final class Serveur {
         Map.entry("soleil", "weather clear"), Map.entry("pluie", "weather rain"),
         Map.entry("creatif", "gamemode creative"), Map.entry("survie", "gamemode survival"), Map.entry("spectateur", "gamemode spectator"),
         Map.entry("vol", "fly"), Map.entry("dieu", "god"), Map.entry("soigner", "heal"), Map.entry("nourrir", "feed"),
-        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("evt_boss", "evenement lancer boss 1"), Map.entry("evt_drop", "evenement lancer drop 1"), Map.entry("evt_stop", "evenement arreter"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
+        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("evt_boss", "evenement lancer boss 1"), Map.entry("evt_drop", "evenement lancer drop 1"), Map.entry("evt_stop", "evenement arreter"), Map.entry("sauver", "save-all"), Map.entry("recharger", "pmc recharger"));
 
     /** admin:<outil> ou admin:setwarp|delwarp|warp:<nom> — revérifié ici, quel que soit le client. */
     private static void admin(ServerPlayer p, String a) {
