@@ -29,6 +29,18 @@ public class AdminScreen extends Screen {
 
     private static final int H = 17, E = 2;
 
+    /** Types d'événement : id, bouton, couleur, bulle (les mêmes que Evenements.TYPES côté serveur). */
+    private static final String[][] EVENEMENTS = {
+        { "boss", "☄ Boss", "light_purple", "Un boss géant à abattre ensemble, en 3 phases" },
+        { "drop", "🎁 Pluie de cadeaux", "gold", "Des cadeaux tombent du ciel pendant 2 minutes" },
+        { "vagues", "🧟 Survie : vagues", "red", "5 vagues de monstres de plus en plus fortes, puis le Gardien" },
+        { "pinata", "🪅 Piñata géante", "light_purple", "Chaque coup fait tomber un cadeau" },
+        { "chasse", "⭐ Chasse aux étoiles", "yellow", "Le plus d'étoiles ramassées en 2 minutes" },
+        { "spleef", "❄ Spleef", "aqua", "Cassez la neige sous les autres : le dernier debout gagne" },
+        { "quiz", "❓ Quiz express", "green", "6 questions dans le chat, tout le serveur joue" },
+        { "chance", "🍀 Heure de chance", "dark_green", "20 min d'XP ×2, Chance et Célérité pour tous" },
+    };
+
     private void envoyer(String a) { Outils.demander("admin:" + a, null); }
 
     private void warp(String a) {
@@ -41,6 +53,7 @@ public class AdminScreen extends Screen {
         Button bt = Button.builder(Component.literal(texte).withStyle(c), action)
             .bounds(x0 + col * (lb + E), y, lb * span + E * (span - 1), H).build();
         if (aide != null) bt.setTooltip(Tooltip.create(Component.literal(aide)));
+        bt.visible = y >= 22;   // caché sous le titre quand on fait défiler
         return addRenderableWidget(bt);
     }
 
@@ -49,7 +62,7 @@ public class AdminScreen extends Screen {
         titres.clear();
         lb = Math.min(100, (width - 20 - 3 * E) / 4);
         x0 = width / 2 - (4 * lb + 3 * E) / 2;
-        int y = 26;
+        int y = 26 - decal;
 
         titres.add(new Object[] { "📍 Warps et spawn", y }); y += 11;
         String garde = nom == null ? "" : nom.getValue();
@@ -58,6 +71,7 @@ public class AdminScreen extends Screen {
         nom.setFilter(s -> s.matches("[A-Za-z0-9_-]*"));
         nom.setHint(Component.literal("nom du warp…").withStyle(ChatFormatting.DARK_GRAY));
         nom.setValue(garde);
+        nom.visible = y >= 22;
         addRenderableWidget(nom);
         b("Créer ici", ChatFormatting.GREEN, "Crée (ou déplace) le warp à ta position", 2, y, 1, x -> warp("setwarp"));
         b("Supprimer", ChatFormatting.RED, "Supprime ce warp", 3, y, 1, x -> warp("delwarp"));
@@ -105,10 +119,15 @@ public class AdminScreen extends Screen {
         y += H + E;
         b("Sauvegarder le monde", ChatFormatting.GREEN, null, 0, y, 1, x -> envoyer("sauver"));
         b("Relire les données", ChatFormatting.YELLOW, "Relit les données du jeu PlanetMC écrites par le panneau (sans /reload)", 1, y, 1, x -> envoyer("recharger"));
-        b("☄ Boss dans 1 min", ChatFormatting.LIGHT_PURPLE, "Lance l'événement boss (annonce + arène)", 2, y, 1, x -> envoyer("evt_boss"));
-        b("🎁 Pluie dans 1 min", ChatFormatting.GOLD, "Lance une pluie de cadeaux dans l'arène", 3, y, 1, x -> envoyer("evt_drop"));
-        y += H + E;
-        b("✨ Enchanter l'objet en main", ChatFormatting.LIGHT_PURPLE, "Tous les enchantements, niveau 1 à 255, même incompatibles (comme NEI)", 0, y, 2, x -> Outils.demander("enchants", null));
+        b("✨ Enchanter l'objet", ChatFormatting.LIGHT_PURPLE, "Tous les enchantements, niveau 1 à 255, même incompatibles (comme NEI)", 2, y, 2, x -> Outils.demander("enchants", null));
+        y += H + E + 3;
+
+        titres.add(new Object[] { "🎉 Événements (annonce puis départ dans 1 min)", y }); y += 11;
+        for (int k = 0; k < EVENEMENTS.length; k++) {
+            String[] e = EVENEMENTS[k];
+            b(e[1], ChatFormatting.getByName(e[2]), e[3], k % 4, y + (k / 4) * (H + E), 1, x -> envoyer("evt:" + e[0]));
+        }
+        bas = y + ((EVENEMENTS.length + 3) / 4) * (H + E);
         addRenderableWidget(Button.builder(Component.literal("← Retour"), x -> minecraft.setScreen(parent)).bounds(width - 64, 4, 60, 16).build());
     }
 
@@ -123,10 +142,23 @@ public class AdminScreen extends Screen {
         g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD), width / 2, 10, 0xFFFFFF);
         for (Object[] t : titres) {
             int y = (int) t[1];
+            if (y < 22) continue;
             g.drawString(font, (String) t[0], x0, y, 0xFFD54F, true);
             int fin = x0 + font.width((String) t[0]) + 4;
             g.fill(fin, y + 4, x0 + 4 * lb + 3 * E, y + 5, 0x40FFD54F);
         }
+    }
+
+    // défilement à la molette quand l'écran est trop petit
+    private static int decal = 0;
+    private int bas = 0;
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        int max = Math.max(0, bas + decal - height + 8);
+        int n = Math.max(0, Math.min(max, decal - (int) Math.signum(sy) * 24));
+        if (n != decal) { decal = n; rebuildWidgets(); }
+        return true;
     }
 
     @Override

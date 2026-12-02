@@ -180,6 +180,14 @@ public final class Serveur {
             if (NOM_WARP.matcher(x[1]).matches()) commande(p, x[0] + " " + x[1]);
             return;
         }
+        // événement : evt:<type> (dans 1 minute) ou evt:<type>:<minutes>
+        if (x.length == 2 && x[0].equals("evt")) {
+            String[] e = x[1].split(":");
+            int min = 1;
+            if (e.length == 2) try { min = Math.max(0, Math.min(120, Integer.parseInt(e[1]))); } catch (NumberFormatException ignored) { }
+            if (Evenements.TYPES.containsKey(e[0])) commande(p, "evenement lancer " + e[0] + " " + min);
+            return;
+        }
         if (x.length == 2 && x[0].equals("placer")) {
             if (x[1].matches("[a-z0-9_]{1,24}") && Donnees.boxExiste(p.server, x[1])) commande(p, "pmcjeu placer_" + x[1]);
             return;

@@ -25,6 +25,9 @@ public class PlanetMC {
         NeoForge.EVENT_BUS.addListener(Evenements::connexion);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Amis.commandes(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(Evenements::degats);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> Evenements.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(Evenements::chat);   // réponses du quiz
+        NeoForge.EVENT_BUS.addListener(Evenements::xp);     // heure de chance : XP ×2
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Evenements::mort);
         NeoForge.EVENT_BUS.addListener(Evenements::butin);
         NeoForge.EVENT_BUS.addListener(Evenements::protegerCasse);
