@@ -25,7 +25,7 @@ import java.util.UUID;
  * Désactivé tant que APP_ID est vide (identifiant de l'application créée sur discord.com/developers).
  */
 public final class DiscordRpc {
-    public static final String APP_ID = "";
+    public static final String APP_ID = "904416062123171841";
     private static final String LIEN_DISCORD = "https://discord.gg/AJJRjsvAh5";
 
     private static volatile String serveur = null;
