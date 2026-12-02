@@ -232,6 +232,8 @@ public final class Donnees {
             c.addProperty("nom", str(b, "cle", t));
             c.addProperty("couleur", str(b, "couleur", "white"));
             c.addProperty("n", n);
+            c.addProperty("id", t);
+            c.addProperty("box", str(b, "nom", t));
             cles.add(c);
         }
         out.add("cles", cles);

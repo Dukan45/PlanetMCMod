@@ -144,7 +144,7 @@ public final class Serveur {
         Map.entry("soleil", "weather clear"), Map.entry("pluie", "weather rain"),
         Map.entry("creatif", "gamemode creative"), Map.entry("survie", "gamemode survival"), Map.entry("spectateur", "gamemode spectator"),
         Map.entry("vol", "fly"), Map.entry("dieu", "god"), Map.entry("soigner", "heal"), Map.entry("nourrir", "feed"),
-        Map.entry("warps", "listwarps"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
+        Map.entry("warps", "listwarps"), Map.entry("retirer_box", "function planetmc:retirer_box"), Map.entry("tp_box", "function planetmc:definir_box"), Map.entry("sauver", "save-all"), Map.entry("recharger", "reload"));
 
     /** admin:<outil> ou admin:setwarp|delwarp|warp:<nom> — revérifié ici, quel que soit le client. */
     private static void admin(ServerPlayer p, String a) {
@@ -152,6 +152,10 @@ public final class Serveur {
         String[] x = a.split(":", 2);
         if (x.length == 2 && Set.of("setwarp", "delwarp", "warp").contains(x[0])) {
             if (NOM_WARP.matcher(x[1]).matches()) commande(p, x[0] + " " + x[1]);
+            return;
+        }
+        if (x.length == 2 && x[0].equals("placer")) {
+            if (x[1].matches("[a-z0-9_]{1,24}") && Donnees.boxExiste(p.server, x[1])) commande(p, "function planetmc:placer_" + x[1]);
             return;
         }
         String c = ADMIN.get(a);

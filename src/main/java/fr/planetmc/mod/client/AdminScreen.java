@@ -1,5 +1,7 @@
 package fr.planetmc.mod.client;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -14,16 +16,18 @@ import java.util.List;
 /** Outils du fondateur : warps, spawn, météo, mode de jeu, serveur. Le serveur revérifie le grade à chaque action. */
 public class AdminScreen extends Screen {
     private final Screen parent;
+    private final JsonObject d;
     private final List<Object[]> titres = new ArrayList<>();
     private EditBox nom;
     private int x0, lb;
 
-    public AdminScreen(Screen parent) {
+    public AdminScreen(Screen parent, JsonObject d) {
         super(Component.literal("👑 Outils du fondateur"));
         this.parent = parent;
+        this.d = d;
     }
 
-    private static final int H = 18, E = 3;
+    private static final int H = 17, E = 2;
 
     private void envoyer(String a) { Outils.demander("admin:" + a, null); }
 
@@ -45,7 +49,7 @@ public class AdminScreen extends Screen {
         titres.clear();
         lb = Math.min(100, (width - 20 - 3 * E) / 4);
         x0 = width / 2 - (4 * lb + 3 * E) / 2;
-        int y = 30;
+        int y = 26;
 
         titres.add(new Object[] { "📍 Warps et spawn", y }); y += 11;
         String garde = nom == null ? "" : nom.getValue();
@@ -62,14 +66,24 @@ public class AdminScreen extends Screen {
         b("Liste des warps", ChatFormatting.WHITE, "Affiche les warps dans le chat", 1, y, 1, x -> envoyer("warps"));
         b("Spawn du monde ici", ChatFormatting.GOLD, "Les nouveaux joueurs et les morts sans lit apparaîtront ici", 2, y, 1, x -> envoyer("spawn_monde"));
         b("Mon spawn ici", ChatFormatting.YELLOW, "Ton point de réapparition personnel", 3, y, 1, x -> envoyer("spawn_perso"));
-        y += H + E + 4;
+        y += H + E + 3;
 
-        titres.add(new Object[] { "🌤 Monde", y }); y += 11;
-        b("☀ Jour", ChatFormatting.YELLOW, null, 0, y, 1, x -> envoyer("jour"));
-        b("☾ Nuit", ChatFormatting.BLUE, null, 1, y, 1, x -> envoyer("nuit"));
-        b("Beau temps", ChatFormatting.AQUA, null, 2, y, 1, x -> envoyer("soleil"));
-        b("Pluie", ChatFormatting.GRAY, null, 3, y, 1, x -> envoyer("pluie"));
-        y += H + E + 4;
+        titres.add(new Object[] { "📦 Coffres des box", y }); y += 11;
+        int k = 0;
+        for (JsonElement e : Outils.a(d, "cles")) {
+            JsonObject c = e.getAsJsonObject();
+            String id = Outils.s(c, "id");
+            if (id.isEmpty()) continue;
+            String nb = Outils.s(c, "box").isEmpty() ? id : Outils.s(c, "box");
+            Button bt = b("＋ " + nb, ChatFormatting.WHITE, "Pose le coffre « " + nb + " » là où tu te tiens, serrure tournée vers toi",
+                k % 4, y + (k / 4) * (H + E), 1, x -> envoyer("placer:" + id));
+            bt.setMessage(Component.literal("＋ " + nb).withStyle(s -> s.withColor(Outils.couleur(Outils.s(c, "couleur"), 0xFFFFFF))));
+            k++;
+        }
+        y += ((k + 3) / 4) * (H + E);
+        b("✖ Retirer la box proche", ChatFormatting.RED, "Retire le coffre de box à moins de 3 blocs", 0, y, 2, x -> envoyer("retirer_box"));
+        b("Point de TP des box ici", ChatFormatting.GOLD, "Là où /box emmène les joueurs", 2, y, 2, x -> envoyer("tp_box"));
+        y += H + E + 3;
 
         titres.add(new Object[] { "🧍 Moi", y }); y += 11;
         b("Créatif", ChatFormatting.LIGHT_PURPLE, null, 0, y, 1, x -> envoyer("creatif"));
@@ -80,9 +94,14 @@ public class AdminScreen extends Screen {
         b("Invincible on/off", ChatFormatting.GOLD, "Mode dieu (FTB Essentials)", 0, y, 1, x -> envoyer("dieu"));
         b("Soigner", ChatFormatting.RED, null, 1, y, 1, x -> envoyer("soigner"));
         b("Nourrir", ChatFormatting.GOLD, null, 2, y, 1, x -> envoyer("nourrir"));
-        y += H + E + 4;
+        y += H + E + 3;
 
-        titres.add(new Object[] { "🖥 Serveur", y }); y += 11;
+        titres.add(new Object[] { "🌤 Monde et serveur", y }); y += 11;
+        b("☀ Jour", ChatFormatting.YELLOW, null, 0, y, 1, x -> envoyer("jour"));
+        b("☾ Nuit", ChatFormatting.BLUE, null, 1, y, 1, x -> envoyer("nuit"));
+        b("Beau temps", ChatFormatting.AQUA, null, 2, y, 1, x -> envoyer("soleil"));
+        b("Pluie", ChatFormatting.GRAY, null, 3, y, 1, x -> envoyer("pluie"));
+        y += H + E;
         b("Sauvegarder le monde", ChatFormatting.GREEN, null, 0, y, 1, x -> envoyer("sauver"));
         b("Recharger les scripts", ChatFormatting.YELLOW, "/reload : datapacks et scripts KubeJS (petit lag)", 1, y, 1, x -> envoyer("recharger"));
         b("← Retour", ChatFormatting.WHITE, null, 3, y, 1, x -> minecraft.setScreen(parent));
@@ -96,7 +115,7 @@ public class AdminScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD), width / 2, 12, 0xFFFFFF);
+        g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD), width / 2, 10, 0xFFFFFF);
         for (Object[] t : titres) {
             int y = (int) t[1];
             g.drawString(font, (String) t[0], x0, y, 0xFFD54F, true);
