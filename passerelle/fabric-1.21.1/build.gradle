@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10-SNAPSHOT'
 }
 
-version = '1.2.1'
+version = '1.2.2'
 group = 'fr.planetmc'
 base { archivesName = 'planetmc-passerelle-fabric-1.21.1' }
 
@@ -21,6 +21,8 @@ dependencies {
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
 
 processResources {
+    // textures des menus, box et clés (les mêmes que le mod NeoForge) : visibles sans le pack quand le joueur installe ce jar
+    from('../../src/main/resources') { include 'assets/**'; exclude 'assets/planetmc/textures/cosmetiques/**', 'assets/planetmc/lang/**' }
     inputs.property 'version', version
     filesMatching('fabric.mod.json') { expand version: version }
 }

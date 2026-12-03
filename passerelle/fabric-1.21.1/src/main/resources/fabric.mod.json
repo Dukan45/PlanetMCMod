@@ -3,7 +3,7 @@
   "id": "planetmc_passerelle",
   "version": "${version}",
   "name": "PlanetMC Passerelle",
-  "description": "Réseau PlanetMC côté serveur : cadeau du jour, succès et titres, pass de saison, amis reliés à Discord. Rien à installer pour les joueurs.",
+  "description": "Réseau PlanetMC côté serveur : cadeau du jour, succès et titres, pass de saison, amis reliés à Discord. Chez les joueurs (facultatif) : textures des menus, des box et des clés.",
   "authors": ["PlanetMC"],
   "license": "Tous droits réservés",
   "environment": "*",

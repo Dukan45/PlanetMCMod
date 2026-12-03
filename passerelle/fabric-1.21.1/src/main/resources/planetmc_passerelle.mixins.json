@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "fr.planetmc.passerelle.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PlayerMixin", "ServerPlayerMixin"],
+  "server": ["PlayerMixin", "ServerPlayerMixin"],
   "injectors": { "defaultRequire": 0 }
 }

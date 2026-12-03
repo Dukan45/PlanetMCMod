@@ -21,6 +21,8 @@ public class PasserelleFabric implements ModInitializer, Plateforme {
     public void onInitialize() {
         Plateforme.Ici.P = this;
         fr.planetmc.jeu.Moteur.Ici.M = new MoteurFabric();
+        // chez un joueur, ce jar n'apporte que les textures : tout le reste se passe sur le serveur
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() != net.fabricmc.api.EnvType.SERVER) return;
         ServerTickEvents.END_SERVER_TICK.register(s -> { Passerelle.tick(s); fr.planetmc.jeu.Jeu.tick(s); });
         CommandRegistrationCallback.EVENT.register((d, acces, env) -> { Passerelle.commandes(d); fr.planetmc.jeu.Jeu.commandes(d); });
         ServerPlayConnectionEvents.JOIN.register((h, envoi, s) -> { Passerelle.connexion(h.player); fr.planetmc.jeu.Jeu.connexion(h.player); });
