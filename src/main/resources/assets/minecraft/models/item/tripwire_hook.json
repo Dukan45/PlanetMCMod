@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "minecraft:block/tripwire_hook"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "custom_model_data": 7711
+   },
+   "model": "planetmc:item/box/cle_vote"
+  },
+  {
+   "predicate": {
+    "custom_model_data": 7712
+   },
+   "model": "planetmc:item/box/cle_rare"
+  },
+  {
+   "predicate": {
+    "custom_model_data": 7713
+   },
+   "model": "planetmc:item/box/cle_cosmetique"
+  },
+  {
+   "predicate": {
+    "custom_model_data": 7714
+   },
+   "model": "planetmc:item/box/cle_planete"
+  }
+ ]
+}
